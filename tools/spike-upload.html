@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Upload test · Khen &amp; Tine gallery</title>
+  <style>
+    body { font: 17px/1.5 system-ui, sans-serif; margin: 0; padding: 20px; background: #f8f6f1; color: #26323f; }
+    h1 { font-size: 1.3rem; margin: 0 0 4px; }
+    p.note { color: #55606b; margin: 0 0 16px; font-size: .95rem; }
+    input[type=file] { font-size: 16px; margin: 8px 0 16px; }
+    .row { background: #fff; border: 1px solid #d9cfbd; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .bar { height: 8px; background: #efebe2; border-radius: 4px; overflow: hidden; margin: 6px 0; }
+    .bar i { display: block; height: 100%; width: 0; background: #b8924a; transition: width .2s; }
+    .ok { color: #2f6b3a; font-weight: 600; } .bad { color: #a33; font-weight: 600; }
+    pre { background: #1c2a3a; color: #e6d8bf; padding: 10px; border-radius: 8px; font-size: 12px; max-height: 40vh; overflow: auto; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Drive upload test</h1>
+  <p class="note">Pick photos or a 3-minute video. Try locking the phone or turning Wi-Fi off mid-upload, then come back. Each file should finish and appear in the Drive folder at the same size.</p>
+  <input id="name" placeholder="Your name (for the file name)" style="font-size:16px;padding:8px;width:100%;box-sizing:border-box" />
+  <input id="pick" type="file" accept="image/*,video/*" multiple />
+  <div id="rows"></div>
+  <pre id="log"></pre>
+  <script type="module">
+    import { createDriveUploader } from '../js/original-upload.js';
+    import { APPS_SCRIPT_URL } from '../js/config.js';
+
+    const logEl = document.getElementById('log');
+    const log = (m) => { logEl.textContent += `${new Date().toLocaleTimeString()}  ${m}\n`; logEl.scrollTop = 1e9; };
+    const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
+
+    // Same browser defaults as js/original-upload.js, with logging around them.
+    async function callScript(payload) {
+      log(`script ${payload.action} ${payload.name || payload.fileId || ''}`);
+      const r = await (await fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })).json();
+      log(`  → ${JSON.stringify(r).slice(0, 120)}`);
+      return r;
+    }
+    function put(url, headers, body, onProgress, signal) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', url);
+        for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+        if (onProgress) xhr.upload.onprogress = (e) => onProgress(e.loaded);
+        xhr.timeout = 120000;
+        xhr.onload = () => {
+          let json = null; try { json = JSON.parse(xhr.responseText); } catch {}
+          log(`PUT ${headers['Content-Range']} → ${xhr.status} range=${xhr.getResponseHeader('Range')}`);
+          resolve({ status: xhr.status, header: (h) => xhr.getResponseHeader(h), json });
+        };
+        xhr.onerror = () => { log(`PUT ${headers['Content-Range']} → network error`); reject(new Error('network error')); };
+        xhr.ontimeout = () => { log('PUT timeout'); reject(new Error('timeout')); };
+        xhr.send(body);
+      });
+    }
+    const sleep = (ms) => new Promise((r) => {
+      log(`retrying in ${ms / 1000}s (or when back online / visible)`);
+      const done = () => { clearTimeout(t); r(); };
+      const t = setTimeout(done, ms);
+      addEventListener('online', done, { once: true });
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && done(), { once: true });
+    });
+    const upload = createDriveUploader({ callScript, put, origin: location.origin, sleep });
+
+    document.addEventListener('visibilitychange', () => log(`page ${document.visibilityState}`));
+    document.getElementById('pick').addEventListener('change', async (e) => {
+      const files = [...e.target.files];
+      const guestName = document.getElementById('name').value || 'test';
+      for (const f of files) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = '<b></b><div class="bar"><i></i></div><span class="st">waiting</span>';
+        row.querySelector('b').textContent = `${f.name} · ${mb(f.size)} · ${f.type || '?'}`;
+        document.getElementById('rows').append(row);
+        f._row = row;
+      }
+      for (const f of files) {
+        const bar = f._row.querySelector('i'), st = f._row.querySelector('.st');
+        const t0 = Date.now();
+        st.textContent = 'uploading…';
+        try {
+          const res = await upload(f, { guestName, takenAt: new Date(), onProgress: (s, t) => { bar.style.width = (100 * s / t).toFixed(1) + '%'; st.textContent = `${mb(s)} / ${mb(t)}`; } });
+          st.className = 'st ok';
+          st.innerHTML = `Done in ${((Date.now() - t0) / 1000).toFixed(0)}s · <a target="_blank" rel="noopener"></a>`;
+          st.querySelector('a').href = res.url; st.querySelector('a').textContent = 'open in Drive';
+        } catch (err) {
+          st.className = 'st bad'; st.textContent = 'Failed: ' + err.message; log('FAILED ' + err.message);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
