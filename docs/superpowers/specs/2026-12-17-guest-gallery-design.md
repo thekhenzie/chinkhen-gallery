@@ -86,7 +86,7 @@ Text sketch:
 - **Firebase Storage:** previews only (a thumbnail of about 400 px and a display version of about 1600 px per photo, plus a poster frame per video). Expected total under 1 GB, within the free allowance.
 - **Blaze plan is required** for Firebase Storage (Google's rule since Feb 2026). Khen adds a card and a **budget alert at $5**. Expected spend is $0.
 - **Anonymous Auth** gives each phone a stable ID. It is used for likes (one per phone) and so security rules can require a signed-in client before writing. This is safe because the project is separate.
-- **Admin login:** Google sign-in, with security rules that allow admin actions (hide/unhide, reading hidden items) only for an **allowlist of admin emails** (Khen's Google account, and Tine's if Khen confirms). Being signed in anonymously grants nothing beyond creating posts and likes.
+- **Admin login:** Google sign-in, with security rules that allow admin actions (hide/unhide, reading hidden items) only for an **allowlist of admin emails**: for now **only Khen's Google account** (Khen's decision; the address is entered during setup). Adding Tine later is a one-line change to the allowlist. Being signed in anonymously grants nothing beyond creating posts and likes.
 
 ### Google Drive (originals)
 - A Drive folder **"Khen & Tine – Guest Photos"** in Khen's account. Each upload is named `YYYYMMDD-HHMMSS_<guest-name>_<original-filename>` so the folder sorts by time and shows who shared it.
