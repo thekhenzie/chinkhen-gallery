@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { ADMIN_EMAILS } from '../../js/config.js';
+const swapAdmins = (r) => ADMIN_EMAILS.reduce((acc, e) => acc.replaceAll(`'${e}'`, `'${ADMIN}'`), r);
 
 export const ADMIN = 'admin@test.example';
 const OPEN_MS = 1803571200000, CLOSE_MS = 1806076799000;
@@ -13,8 +15,7 @@ export function firestoreRules(window = 'open') {
   if (o) return `rules_version='2'; service cloud.firestore { match /databases/{db}/documents { match /{d=**} { allow read, write: if ${o === 'allow'}; } } }`;
   const now = Date.now(), day = 86400000;
   const [a, b] = window === 'open' ? [now - day, now + day] : [now - 3 * day, now - day];
-  return readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8')
-    .replaceAll("'TODO@gmail.com'", `'${ADMIN}'`)
+  return swapAdmins(readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8'))
     .replace(`timestamp.value(${OPEN_MS})`, `timestamp.value(${a})`)
     .replace(`timestamp.value(${CLOSE_MS})`, `timestamp.value(${b})`);
 }
@@ -22,7 +23,7 @@ export function firestoreRules(window = 'open') {
 export function storageRules() {
   const o = process.env.RULES_OVERRIDE;
   if (o) return `rules_version='2'; service firebase.storage { match /b/{bucket}/o { match /{a=**} { allow read, write: if ${o === 'allow'}; } } }`;
-  return readFileSync(new URL('../../storage.rules', import.meta.url), 'utf8').replaceAll("'TODO@gmail.com'", `'${ADMIN}'`);
+  return swapAdmins(readFileSync(new URL('../../storage.rules', import.meta.url), 'utf8'));
 }
 
 export async function makeEnv({ window = 'open', storage = false } = {}) {

@@ -8,7 +8,7 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '') in ['TODO@gmail.com'];
+        && request.auth.token.get('email', '') in ['thekhenzie@gmail.com'];
     }
     function signedIn() { return request.auth != null; }
     // Upload window, Manila time: 2027-02-26 00:00:00 to 2027-03-26 23:59:59 (+08:00).

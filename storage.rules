@@ -12,7 +12,7 @@ service firebase.storage {
     // Only used by the Approach A fallback (originals in Firebase instead of Drive).
     match /originals/{uid}/{postId}/{file} {
       allow read: if request.auth != null && request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '') in ['TODO@gmail.com'];
+        && request.auth.token.get('email', '') in ['thekhenzie@gmail.com'];
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.size <= 2 * 1024 * 1024 * 1024
         && request.resource.contentType.matches('(image|video)/.*');

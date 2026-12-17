@@ -3,12 +3,12 @@
 // Firebase web config for the separate `chinkhen-gallery` project
 // (never the invitation's khen-tine-wedding project).
 export const FIREBASE_CONFIG = {
-  apiKey: 'TODO',
-  authDomain: 'chinkhen-gallery.firebaseapp.com',
-  projectId: 'chinkhen-gallery',
-  storageBucket: 'chinkhen-gallery.firebasestorage.app',
-  messagingSenderId: 'TODO',
-  appId: 'TODO',
+  apiKey: "AIzaSyCP3EEq0mgUK1BRH6xvgDDfiW222QZ02lw",
+  authDomain: "chinkhen-gallery.firebaseapp.com",
+  projectId: "chinkhen-gallery",
+  storageBucket: "chinkhen-gallery.firebasestorage.app",
+  messagingSenderId: "1097815463545",
+  appId: "1:1097815463545:web:7776f1ff43fd47c71a26a8"
 };
 
 // Google Apps Script web app URL (Task 2 setup).
@@ -18,7 +18,7 @@ export const APPS_SCRIPT_URL = 'TODO';
 export const DRIVE_FOLDER_ID = 'TODO';
 
 // Only Khen for now. Must match the list in firestore.rules.
-export const ADMIN_EMAILS = ['TODO@gmail.com'];
+export const ADMIN_EMAILS = ['thekhenzie@gmail.com'];
 
 export const UPLOAD_OPENS = new Date('2027-02-26T00:00:00+08:00');
 export const UPLOAD_CLOSES = new Date('2027-03-26T23:59:59+08:00');
