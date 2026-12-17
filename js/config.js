@@ -12,7 +12,7 @@ export const FIREBASE_CONFIG = {
 };
 
 // Google Apps Script web app URL (Task 2 setup).
-export const APPS_SCRIPT_URL = 'TODO';
+export const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxb8PD4CDDimzIAP4ItofY8pNgm8eVwnKA6DCRTit05E0lWyAX79IdTYLPGrBOlmrDCDg/exec';
 
 // Drive folder "Khen & Tine – Guest Photos" (for the admin Download all link).
 export const DRIVE_FOLDER_ID = '11tolsWenSKQjREcLdcSWz8DMkGlNoxb1';

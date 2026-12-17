@@ -65,7 +65,13 @@ export function createDriveUploader({ callScript, put, origin, sleep }) {
       }
     }
 
-    const fin = await callScript({ action: 'finish', fileId });
+    // Drive can take a moment before a brand-new file is visible to Apps Script: retry.
+    let fin = null;
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      try { fin = await callScript({ action: 'finish', fileId }); } catch { fin = null; }
+      if (fin?.ok) break;
+      if (attempt < 5) await sleep(1000 * attempt);
+    }
     if (!fin?.ok) throw new Error(`Could not finish upload: ${fin?.error || 'unknown'}`);
     return { provider: 'drive', fileId, url: fin.viewUrl };
   };

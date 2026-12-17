@@ -88,3 +88,16 @@ test('aborting stops the upload', async () => {
   const ac = new AbortController(); ac.abort();
   await assert.rejects(createDriveUploader(d)(file(total), { guestName: 'A', takenAt: new Date(), signal: ac.signal }), /abort/i);
 });
+
+test('finishing retries when Drive has not caught up with a brand-new file yet', async () => {
+  const total = 10, d = deps(fakeDrive(total));
+  let finishCalls = 0;
+  const base = d.callScript;
+  d.callScript = async (p) => {
+    if (p.action === 'finish' && ++finishCalls < 3) return { ok: false, error: 'server_error' };
+    return base(p);
+  };
+  const res = await createDriveUploader(d)(file(total), { guestName: 'A', takenAt: new Date() });
+  assert.equal(res.fileId, 'FILE1');
+  assert.equal(finishCalls, 3);
+});
