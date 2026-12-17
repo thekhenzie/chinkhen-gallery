@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>previews test</title></head>
+<body><pre id="result">RUNNING</pre>
+<script type="module">
+  const out = document.getElementById('result');
+  const results = [];
+  const t = async (name, fn) => { try { await fn(); results.push(`ok   ${name}`); } catch (e) { results.push(`FAIL ${name}: ${e.message}`); } };
+  const assert = (c, m) => { if (!c) throw new Error(m); };
+  const fixture = async (name, type) => new File([await (await fetch(`../fixtures/${name}`)).blob()], name, { type });
+  const dims = async (blob) => { const b = await createImageBitmap(blob); return { w: b.width, h: b.height }; };
+
+  try {
+    const { makeImagePreviews, makeVideoPoster } = await import('../../js/previews.js');
+
+    await t('iPhone portrait photo (EXIF orientation 6) stays portrait', async () => {
+      const p = await makeImagePreviews(await fixture('portrait-exif6.jpg', 'image/jpeg'));
+      const d = await dims(p.display);
+      assert(d.h > d.w, `display is ${d.w}x${d.h}`);
+      assert(p.height > p.width, `reported ${p.width}x${p.height}`);
+    });
+
+    await t('display long edge ≤ 1600 and thumb ≤ 400, both JPEG', async () => {
+      const p = await makeImagePreviews(await fixture('landscape.jpg', 'image/jpeg'));
+      const d = await dims(p.display), th = await dims(p.thumb);
+      assert(Math.max(d.w, d.h) === 1600, `display ${d.w}x${d.h}`);
+      assert(Math.max(th.w, th.h) === 400, `thumb ${th.w}x${th.h}`);
+      assert(p.display.type === 'image/jpeg' && p.thumb.type === 'image/jpeg', 'not jpeg');
+      assert(p.width === 4000 && p.height === 3000, `original size ${p.width}x${p.height}`);
+    });
+
+    await t('video poster and duration are read from a playable clip', async () => {
+      const v = await makeVideoPoster(await fixture('clip-5s.mp4', 'video/mp4'));
+      assert(v.poster && v.poster.type === 'image/jpeg', 'no poster');
+      assert(Math.abs(v.durationSec - 5) < 0.2, `duration ${v.durationSec}`);
+      assert(v.width === 640 && v.height === 360, `size ${v.width}x${v.height}`);
+    });
+
+    await t('unreadable video resolves to no poster and no duration within 9 s', async () => {
+      const t0 = performance.now();
+      const v = await makeVideoPoster(await fixture('corrupt.mp4', 'video/mp4'));
+      assert(v.poster === null && v.durationSec === null, JSON.stringify(v));
+      assert(performance.now() - t0 < 9000, 'too slow');
+    });
+  } catch (e) {
+    results.push(`FAIL load: ${e.message}`);
+  }
+  const failed = results.filter((r) => r.startsWith('FAIL')).length;
+  out.textContent = `RESULT ${results.length - failed} passed, ${failed} failed\n` + results.join('\n');
+</script></body></html>
