@@ -1,0 +1,34 @@
+@page { size: A4; margin: 10mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--serif); color: var(--velvet-deep); background: #e9e5dc; font-variant-numeric: lining-nums; }
+
+.howto { max-width: 190mm; margin: 16px auto; display: flex; gap: 16px; align-items: center; font-size: 1.1rem; }
+.howto p { margin: 0; flex: 1; }
+.howto button { font: inherit; padding: 10px 20px; border-radius: 999px; border: 0; background: var(--velvet-deep); color: var(--ivory); cursor: pointer; }
+
+/* 2 x 2 cards, each 95 x 138.5 mm, filling A4 inside 10 mm margins (fits Letter too). */
+.sheet {
+  width: 190mm; height: 277mm; margin: 0 auto 24px;
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+  background: #fff; box-shadow: 0 4px 20px rgba(0, 0, 0, .15);
+}
+.card {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 12mm 10mm; text-align: center; background: #fffdf8;
+}
+/* gold double rule frame */
+.card::before { content: ""; position: absolute; inset: 6mm; border: .5mm solid var(--gold); border-radius: 2mm; }
+.card::after { content: ""; position: absolute; inset: 7.4mm; border: .2mm solid var(--gold); border-radius: 1.4mm; }
+.card > .mono { position: relative; width: 16mm; height: auto; margin-bottom: 2mm; filter: brightness(0) saturate(100%) invert(57%) sepia(52%) saturate(437%) hue-rotate(2deg) brightness(91%); }
+.card h1 { position: relative; margin: 0; font-family: var(--names); font-weight: 400; font-size: 13mm; line-height: 1.1; color: var(--velvet-deep); }
+.card .lead { position: relative; margin: 1mm 0 4mm; font-size: 6mm; font-weight: 600; letter-spacing: .02em; }
+.card .qr { position: relative; width: 42mm; height: 42mm; }
+.card .how { position: relative; margin: 4mm 0 1mm; max-width: 62mm; font-size: 3.6mm; line-height: 1.35; color: var(--ink); }
+.card .url { position: relative; margin: 0; font-size: 3.4mm; font-style: italic; color: var(--ink-soft); }
+
+@media print {
+  body { background: none; }
+  .screen-only { display: none; }
+  .sheet { margin: 0; box-shadow: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
