@@ -17,7 +17,12 @@ service cloud.firestore {
       return request.time >= timestamp.value(1803571200000)
         && request.time <= timestamp.value(1806076799000);
     }
-    function canUpload() { return signedIn() && (windowOpen() || isAdmin()); }
+    // Dress rehearsal: the admin sets settings/rehearsal.until to let guests post early.
+    function rehearsalOpen() {
+      let r = /databases/$(db)/documents/settings/rehearsal;
+      return exists(r) && get(r).data.until > request.time;
+    }
+    function canUpload() { return signedIn() && (windowOpen() || isAdmin() || rehearsalOpen()); }
     function onlyChanged(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -68,6 +73,11 @@ service cloud.firestore {
         return (request.resource.data.likeCount == resource.data.likeCount + 1 && !exists(likePath) && existsAfter(likePath))
           || (request.resource.data.likeCount == resource.data.likeCount - 1 && exists(likePath) && !existsAfter(likePath));
       }
+    }
+
+    match /settings/{name} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     // One like per phone per item: the doc id is "<itemId>_<uid>".

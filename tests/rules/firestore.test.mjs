@@ -144,3 +144,20 @@ test('a phone can check whether it liked an item (own like doc, even if missing)
   await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'likes', 'x_guest2'), { itemId: 'x', uid: 'guest2', createdAt: new Date() }); });
   await assertFails(getDoc(doc(guest(env), 'likes', 'x_guest2')));
 });
+
+test('rehearsal: before the window, guests can post only while settings/rehearsal.until is in the future', async () => {
+  const early = await makeEnv({ window: 'closed' });
+  try {
+    await assertFails(createPostBatch(guest(early), 'p-reh-0'));
+    await early.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'settings', 'rehearsal'), { until: new Date(Date.now() + 3600e3) }); });
+    await assertSucceeds(createPostBatch(guest(early), 'p-reh-1'));
+    await early.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'settings', 'rehearsal'), { until: new Date(Date.now() - 1000) }); });
+    await assertFails(createPostBatch(guest(early), 'p-reh-2'));
+  } finally { await early.cleanup(); }
+});
+
+test('only the admin can turn the rehearsal switch on; anyone can read it', async () => {
+  await assertFails(setDoc(doc(guest(env), 'settings', 'rehearsal'), { until: new Date(Date.now() + 1e6) }));
+  await assertSucceeds(setDoc(doc(admin(env), 'settings', 'rehearsal'), { until: new Date(Date.now() + 1e6) }));
+  await assertSucceeds(getDoc(doc(guest(env), 'settings', 'rehearsal')));
+});

@@ -94,3 +94,10 @@ test('mosaic layouts', () => {
   assert.equal(nine.tiles.length, 4);
   assert.equal(nine.extra, 5);
 });
+
+test('rehearsal switch opens uploads early only while it lasts', () => {
+  const now = d('2027-02-10T12:00:00+08:00');
+  assert.equal(isUploadOpen(now, { rehearsalUntil: d('2027-02-10T18:00:00+08:00') }), 'open');
+  assert.equal(isUploadOpen(now, { rehearsalUntil: d('2027-02-10T11:00:00+08:00') }), 'before');
+  assert.equal(isUploadOpen(now, { rehearsalUntil: null }), 'before');
+});
