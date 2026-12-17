@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Picker check · Khen &amp; Tine gallery</title>
+  <style>
+    body { font: 17px/1.5 system-ui, sans-serif; margin: 0; padding: 20px; background: #f8f6f1; color: #26323f; }
+    h1 { font-size: 1.3rem; margin: 0 0 4px; }
+    .box { background: #fff; border: 1px solid #d9cfbd; border-radius: 10px; padding: 12px; margin: 10px 0; }
+    .box b { display: block; margin-bottom: 6px; }
+    input[type=file] { font-size: 16px; }
+    button { font-size: 16px; padding: 8px 14px; border-radius: 8px; border: 1px solid #b8924a; background: #fff; }
+    pre { background: #1c2a3a; color: #e6d8bf; padding: 10px; border-radius: 8px; font-size: 12px; white-space: pre-wrap; min-height: 120px; }
+  </style>
+</head>
+<body>
+  <h1>Picker check</h1>
+  <p>Pick the same long video with each of the three buttons, one at a time. The log below survives a page reload.</p>
+
+  <div class="box"><b>A · photos and videos (what the gallery uses)</b><input id="a" type="file" accept="image/*,video/*" multiple /></div>
+  <div class="box"><b>B · videos only</b><input id="b" type="file" accept="video/*" /></div>
+  <div class="box"><b>C · any file (no filter)</b><input id="c" type="file" /></div>
+
+  <button id="clear">Clear log</button>
+  <pre id="log"></pre>
+
+  <script>
+    const KEY = 'picker-debug-log';
+    const out = document.getElementById('log');
+    const render = () => { out.textContent = localStorage.getItem(KEY) || ''; };
+    const log = (m) => {
+      const line = `${new Date().toLocaleTimeString()}  ${m}\n`;
+      localStorage.setItem(KEY, (localStorage.getItem(KEY) || '') + line);
+      render();
+    };
+    render();
+
+    const loads = Number(sessionStorage.getItem('loads') || 0) + 1;
+    sessionStorage.setItem('loads', loads);
+    const nav = performance.getEntriesByType('navigation')[0];
+    log(`PAGE LOAD #${loads} (type: ${nav ? nav.type : '?'})${loads > 1 ? '  ← the page was reloaded' : ''}`);
+
+    for (const id of ['a', 'b', 'c']) {
+      const el = document.getElementById(id);
+      el.addEventListener('click', () => log(`[${id.toUpperCase()}] picker opened`));
+      el.addEventListener('cancel', () => log(`[${id.toUpperCase()}] picker CANCELLED (no file given to page)`));
+      el.addEventListener('input', () => log(`[${id.toUpperCase()}] input event, files: ${el.files.length}`));
+      el.addEventListener('change', () => {
+        log(`[${id.toUpperCase()}] change event, files: ${el.files.length}`);
+        for (const f of el.files) log(`    ${f.name} · ${(f.size / 1048576).toFixed(1)} MB · ${f.type || '(no type)'}`);
+      });
+    }
+    document.addEventListener('visibilitychange', () => log(`page ${document.visibilityState}`));
+    addEventListener('pagehide', (e) => log(`pagehide (persisted: ${e.persisted})`));
+    addEventListener('pageshow', (e) => e.persisted && log('pageshow from back/forward cache'));
+    addEventListener('error', (e) => log(`JS error: ${e.message}`));
+    document.getElementById('clear').onclick = () => { localStorage.removeItem(KEY); sessionStorage.setItem('loads', 0); render(); };
+  </script>
+</body>
+</html>
