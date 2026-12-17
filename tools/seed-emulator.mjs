@@ -42,7 +42,7 @@ await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(db, 'items', itemId), {
         postId, authorUid: 'seed', kind: isVideo ? 'video' : 'photo', order: k,
         thumbPath: isVideo ? null : `${base}-thumb.jpg`, displayPath: isVideo ? null : `${base}-display.jpg`, posterPath: isVideo ? `${base}-poster.jpg` : null,
-        driveFileId: 'seed', originalUrl: '#', width: 800, height: 1000, durationSec: isVideo ? 42 : null,
+        driveFileId: 'seed-file-id', originalUrl: 'https://drive.google.com/file/d/seed-file-id/view', width: 800, height: 1000, durationSec: isVideo ? 42 : null,
         likeCount: (gi * 7 + k * 3) % 23, hidden: false, createdAt: created,
       });
     }

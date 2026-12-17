@@ -1,5 +1,5 @@
 // The share sheet: name, message, file picking with inline checks.
-import { validateFile, validatePost } from '../validate.js';
+import { validateFile, validatePost, withType } from '../validate.js';
 import { LIMITS } from '../config.js';
 import { makeVideoPoster } from '../previews.js';
 import { h, $, describeFiles } from './dom.js';
@@ -64,7 +64,7 @@ export function createShareSheet({ onSubmit }) {
   }
 
   async function add(files) {
-    for (const file of files) {
+    for (const file of Array.from(files, withType)) {
       const entry = { file, id: 'p' + ++seq, url: URL.createObjectURL(file), video: null, check: validateFile({ type: file.type, size: file.size, durationSec: null }) };
       picked.push(entry);
       if (file.type.startsWith('video/') && entry.check.ok) {

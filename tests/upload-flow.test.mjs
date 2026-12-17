@@ -116,3 +116,18 @@ test('if saving the post keeps failing, the guest can try again without re-uploa
   assert.equal(calls.originals.length, uploads, 'no re-upload');
   assert.equal(calls.posts.length, 1);
 });
+
+test('each retry of a file hands the uploader the same resume record, so Drive continues where it stopped', async () => {
+  const { deps } = fakes();
+  const seen = [];
+  let fails = 2;
+  deps.uploadOriginal = async (file, { resume }) => {
+    seen.push(resume);
+    if (fails-- > 0) { resume.sessionUrl = 'S1'; throw new Error('net'); }
+    return { provider: 'drive', fileId: 'D1', url: 'u' };
+  };
+  await createPostUploader(deps).start({ files: [photo('a.jpg')], guestName: '', caption: '' }).done;
+  assert.equal(seen.length, 3);
+  assert.ok(seen[0] && seen.every((r) => r === seen[0]));
+  assert.equal(seen[2].sessionUrl, 'S1');
+});

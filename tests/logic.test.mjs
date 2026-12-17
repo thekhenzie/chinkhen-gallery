@@ -101,3 +101,33 @@ test('rehearsal switch opens uploads early only while it lasts', () => {
   assert.equal(isUploadOpen(now, { rehearsalUntil: d('2027-02-10T11:00:00+08:00') }), 'before');
   assert.equal(isUploadOpen(now, { rehearsalUntil: null }), 'before');
 });
+
+import { fitText } from '../js/validate.js';
+test('fitText trims to the database length without splitting an emoji in half', () => {
+  assert.equal(fitText('abc', 40), 'abc');
+  assert.equal(fitText('  Tita Lorna  ', 40), 'Tita Lorna');
+  const t = fitText('😀'.repeat(30), 41);
+  assert.equal(t.length, 40);
+  assert.equal(t, '😀'.repeat(20));
+  assert.equal(fitText(null, 40), '');
+});
+
+import { withType, validateFile as vf } from '../js/validate.js';
+test('files a phone hands over without a type get one from their extension, so they are not refused', () => {
+  const heic = withType(new File([new Uint8Array(5)], 'IMG_20270226.HEIC', { type: '' }));
+  assert.equal(heic.type, 'image/heic');
+  assert.equal(heic.name, 'IMG_20270226.HEIC');
+  assert.equal(heic.size, 5);
+  assert.equal(vf({ type: heic.type, size: heic.size, durationSec: null }).ok, true);
+  assert.equal(withType(new File([], 'clip.MOV', { type: '' })).type, 'video/quicktime');
+  assert.equal(withType(new File([], 'v.mp4', { type: '' })).type, 'video/mp4');
+  const typed = new File([], 'a.jpg', { type: 'image/jpeg' });
+  assert.equal(withType(typed), typed);
+  assert.equal(withType(new File([], 'notes.txt', { type: '' })).type, '');
+});
+
+import { readFileSync as readSrc } from 'node:fs';
+test('viewer only uses scroll behaviors every iPhone Safari accepts (older ones throw on "instant")', () => {
+  const src = readSrc(new URL('../js/ui/viewer.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /behavior:[^}]*'instant'/);
+});

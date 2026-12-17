@@ -11,7 +11,7 @@ before(async () => { env = await makeEnv(); closedEnv = await makeEnv({ window: 
 after(async () => { await env?.cleanup(); await closedEnv?.cleanup(); });
 
 const post = (uid = 'guest1', extra = {}) => ({ guestName: 'Jerome', caption: 'Finally!', authorUid: uid, itemCount: 1, photoCount: 1, videoCount: 0, hidden: false, createdAt: serverTimestamp(), ...extra });
-const item = (postId, uid = 'guest1', extra = {}) => ({ postId, authorUid: uid, kind: 'photo', order: 0, thumbPath: 't', displayPath: 'd', posterPath: null, driveFileId: 'F', originalUrl: 'u', width: 10, height: 10, durationSec: null, likeCount: 0, hidden: false, createdAt: serverTimestamp(), ...extra });
+const item = (postId, uid = 'guest1', extra = {}) => ({ postId, authorUid: uid, kind: 'photo', order: 0, thumbPath: 't', displayPath: 'd', posterPath: null, driveFileId: 'Fabcdefghijkl', originalUrl: 'https://drive.google.com/file/d/Fabcdefghijkl/view', width: 10, height: 10, durationSec: null, likeCount: 0, hidden: false, createdAt: serverTimestamp(), ...extra });
 
 async function seed(e, id, { hidden = false, itemHidden = false, likeCount = 0 } = {}) {
   await e.withSecurityRulesDisabled(async (ctx) => {
@@ -160,4 +160,12 @@ test('only the admin can turn the rehearsal switch on; anyone can read it', asyn
   await assertFails(setDoc(doc(guest(env), 'settings', 'rehearsal'), { until: new Date(Date.now() + 1e6) }));
   await assertSucceeds(setDoc(doc(admin(env), 'settings', 'rehearsal'), { until: new Date(Date.now() + 1e6) }));
   await assertSucceeds(getDoc(doc(guest(env), 'settings', 'rehearsal')));
+});
+
+test('an item\'s "Open original" link must be a Google Drive file link (no javascript: or phishing links)', async () => {
+  await assertFails(createPostBatch(guest(env), 'p-js', 'guest1', {}, { originalUrl: 'javascript:alert(1)' }));
+  await assertFails(createPostBatch(guest(env), 'p-ph', 'guest1', {}, { originalUrl: 'https://evil.example/login' }));
+  await assertFails(createPostBatch(guest(env), 'p-ph2', 'guest1', {}, { originalUrl: 'https://drive.google.com.evil.example/file/d/abcdefghijkl/view' }));
+  await assertFails(createPostBatch(guest(env), 'p-id', 'guest1', {}, { driveFileId: '../../x"><script>' }));
+  await assertSucceeds(createPostBatch(guest(env), 'p-okurl'));
 });

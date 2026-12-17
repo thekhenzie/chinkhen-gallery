@@ -63,7 +63,9 @@ service cloud.firestore {
           && i.kind in ['photo', 'video']
           && i.order is int && i.order >= 0 && i.order < 20
           && i.postId is string
-          && i.driveFileId is string && i.originalUrl is string
+          // Drive ids only, and the link must be that file's Drive page: no javascript: or phishing links.
+          && i.driveFileId is string && i.driveFileId.matches('[A-Za-z0-9_-]{10,200}')
+          && i.originalUrl == 'https://drive.google.com/file/d/' + i.driveFileId + '/view'
           && i.likeCount == 0
           && i.hidden == false
           && i.createdAt == request.time;

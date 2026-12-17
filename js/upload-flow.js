@@ -51,6 +51,7 @@ export function createPostUploader(deps) {
         const p = await makePreviews(e);
         const original = await uploadOriginal(e.file, {
           guestName, takenAt: new Date(),
+          resume: (e.resume ||= {}), // the same Drive session on every retry of this file
           onProgress: (sent) => { queue.progress(id, sent); emit(); },
         });
         queue.done(id, {

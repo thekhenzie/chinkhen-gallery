@@ -8,6 +8,6 @@ export async function fakeUploadOriginal(file, { onProgress } = {}) {
     onProgress?.(Math.round((file.size * i) / steps), file.size);
     if (failName && file.name === failName && i === 6) throw new Error('simulated network error');
   }
-  const id = 'dev-' + Math.random().toString(36).slice(2);
-  return { provider: 'drive', fileId: id, url: '#original-' + id };
+  const id = 'dev-' + Math.random().toString(36).slice(2).padEnd(10, '0');
+  return { provider: 'drive', fileId: id, url: `https://drive.google.com/file/d/${id}/view` };
 }

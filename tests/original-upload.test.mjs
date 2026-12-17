@@ -101,3 +101,72 @@ test('finishing retries when Drive has not caught up with a brand-new file yet',
   assert.equal(res.fileId, 'FILE1');
   assert.equal(finishCalls, 3);
 });
+
+// A Drive whose network can be switched off. While off, every request throws.
+function switchableDrive(total, { keepBytesButLoseReply = false } = {}) {
+  let stored = 0;
+  const calls = [];
+  const s = { online: true };
+  const put = async (url, headers, body, onProgress) => {
+    const cr = headers['Content-Range'];
+    calls.push(cr);
+    if (!s.online) throw new Error('offline');
+    if (cr.startsWith('bytes */')) {
+      if (stored >= total) return { status: 200, header: () => null, json: { id: 'FILE1' } };
+      return { status: 308, header: (h) => (h === 'Range' && stored ? `bytes=0-${stored - 1}` : null) };
+    }
+    const [, st, e] = /bytes (\d+)-(\d+)\//.exec(cr).map(Number);
+    if (st !== stored) return { status: 400, header: () => null };
+    stored = e + 1;
+    if (keepBytesButLoseReply && stored < total) throw new Error('timeout'); // Drive got it, the reply never came
+    if (stored >= total) return { status: 200, header: () => null, json: { id: 'FILE1' } };
+    return { status: 308, header: (h) => (h === 'Range' ? `bytes=0-${stored - 1}` : null) };
+  };
+  return Object.defineProperties(Object.assign(s, { put, calls }), { stored: { get: () => stored } });
+}
+
+test('retrying the same file after a long dead zone continues in the same Drive session, not from byte 0', async () => {
+  const total = 4 * CHUNK_SIZE, drive = switchableDrive(total), d = deps(drive);
+  const up = createDriveUploader(d);
+  const resume = {};
+  let chunks = 0;
+  await assert.rejects(up(file(total), { resume, onProgress: () => { if (++chunks === 2) drive.online = false; } }));
+  const had = drive.stored;
+  assert.ok(had > 0);
+  drive.online = true;
+  drive.calls.length = 0;
+  const res = await up(file(total), { resume });
+  assert.equal(res.fileId, 'FILE1');
+  assert.equal(d.posts.filter((p) => p.action === 'start').length, 1, 'no second Drive session');
+  assert.ok(!drive.calls.some((c) => c.startsWith('bytes 0-')), 'never re-sent from byte 0');
+});
+
+test('time spent offline does not use up the retries', async () => {
+  const total = 2 * CHUNK_SIZE, drive = switchableDrive(total), d = deps(drive);
+  let offlineChecks = 0;
+  d.isOffline = () => !drive.online;
+  d.sleep = async () => { if (++offlineChecks === 30) drive.online = true; };
+  drive.online = false;
+  const res = await createDriveUploader(d)(file(total), {});
+  assert.equal(res.fileId, 'FILE1');
+});
+
+test('slow connection: when Drive keeps receiving bytes, lost replies do not count as failures', async () => {
+  const total = 12 * CHUNK_SIZE, drive = switchableDrive(total, { keepBytesButLoseReply: true }), d = deps(drive);
+  const res = await createDriveUploader(d)(file(total), {});
+  assert.equal(res.fileId, 'FILE1');
+});
+
+test('a file Drive already finished is not uploaded again when only the last step failed', async () => {
+  const total = CHUNK_SIZE, drive = switchableDrive(total), d = deps(drive);
+  const realScript = d.callScript;
+  let finishOk = false;
+  d.callScript = async (p) => (p.action === 'finish' && !finishOk ? { ok: false, error: 'server_error' } : realScript(p));
+  const resume = {};
+  await assert.rejects(createDriveUploader(d)(file(total), { resume }));
+  finishOk = true;
+  drive.calls.length = 0;
+  const res = await createDriveUploader(d)(file(total), { resume });
+  assert.equal(res.fileId, 'FILE1');
+  assert.equal(drive.calls.length, 0, 'no bytes sent again');
+});

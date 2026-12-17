@@ -11,7 +11,7 @@ after(async () => { await env?.cleanup(); });
 
 const postsFor = (db, uid) => createPostsApi({ db, fs, getUid: () => uid });
 const likesFor = (db, uid) => createLikesApi({ db, fs, getUid: () => uid });
-const items = (n, kind = 'photo') => Array.from({ length: n }, (_, i) => ({ itemId: `it-${Math.random().toString(36).slice(2)}`, kind, order: i, thumbPath: 't', displayPath: 'd', posterPath: null, driveFileId: 'F' + i, originalUrl: 'u', width: 4, height: 3, durationSec: null }));
+const items = (n, kind = 'photo') => Array.from({ length: n }, (_, i) => ({ itemId: `it-${Math.random().toString(36).slice(2)}`, kind, order: i, thumbPath: 't', displayPath: 'd', posterPath: null, driveFileId: 'F' + i + 'abcdefghijkl', originalUrl: 'https://drive.google.com/file/d/F' + i + 'abcdefghijkl/view', width: 4, height: 3, durationSec: null }));
 
 // Resolve with the first feed emission that satisfies `pred`.
 function nextFeed(api, pred, opts) {
@@ -136,4 +136,11 @@ test('admin counts include how many items are hidden', async () => {
   const after = await a.getCounts({ admin: true });
   assert.equal(after.hidden - before.hidden, 1);
   assert.equal(after.photos - before.photos, 1);
+});
+
+test('emoji-heavy names and captions (as an iPhone text box allows) still post, trimmed to fit', async () => {
+  const g = postsFor(guest(env, 'g11'), 'g11');
+  const postId = g.newPostId();
+  const family = '👨‍👩‍👧‍👦'; // 11 UTF-16 units, one character on screen
+  await g.createPost({ postId, guestName: family.repeat(6), caption: '❤️🥰'.repeat(90), items: items(1) });
 });

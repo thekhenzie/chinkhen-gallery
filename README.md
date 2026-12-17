@@ -42,3 +42,20 @@ npm run serve       # http://localhost:8080
 4. Under **Project Settings → Script properties**, add `FOLDER_ID` = the folder ID.
 5. Choose **Deploy → New deployment → Web app**, with **Execute as: Me** and **Who has access: Anyone**. Authorize it when asked.
 6. Copy the web app URL into `APPS_SCRIPT_URL` in `js/config.js`, and the folder ID into `DRIVE_FOLDER_ID`.
+7. **When `Code.gs` or `lib.gs` change later:** paste the new files, then **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. Editing the existing deployment keeps the same URL.
+8. Leave the `ADMIN_OVERRIDE_UNTIL` script property **unset**. Rehearsals use the switch on the admin page, which opens both the album and Drive uploads.
+
+### 4. Security rules and indexes (needs `npx firebase login` once)
+```
+npx firebase deploy --only firestore:rules,firestore:indexes,storage --project chinkhen-gallery
+```
+Run it again whenever `firestore.rules`, `storage.rules` or `firestore.indexes.json` change. The feed index takes a few minutes to build the first time.
+
+## Dress rehearsal (a week or two before the wedding)
+1. Open `https://gallery.chinkhen.site/admin.html`, sign in, and tap **Open uploads for 24 hours**.
+2. On an iPhone and an Android phone, scan a printed QR card. Post a few photos and a 2–3 minute video with your name and a message.
+3. On one phone, turn Wi-Fi and data off for 3–4 minutes in the middle of the video, then turn them back on. The upload should pick up where it stopped.
+4. Check the Drive folder: every original is there at full size.
+5. On the admin page, hide one photo, then one post. Both disappear from the guest page. Unhide them.
+6. Tap **Close early uploads**. The guest page goes back to "You can share photos here on the wedding day."
+7. Delete the test files from Drive, and hide or keep the test posts.

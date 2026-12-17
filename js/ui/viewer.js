@@ -48,8 +48,9 @@ export function createViewer({ likes, previewUrl, isLiked, getPost }) {
     const n = post.items.length;
     const who = displayName(post.guestName);
     credit.replaceChildren(`Shared by ${who === 'A guest' ? 'a guest' : who}${n > 1 ? ` · ${index + 1} of ${n}` : ''}`,
-      item.originalUrl ? h('br') : null,
-      item.originalUrl ? h('a', { href: item.originalUrl, target: '_blank', rel: 'noopener' }, 'Open original') : null);
+      item.driveFileId ? h('br') : null,
+      // Built from the Drive id, never from a stored URL.
+      item.driveFileId ? h('a', { href: `https://drive.google.com/file/d/${encodeURIComponent(item.driveFileId)}/view`, target: '_blank', rel: 'noopener' }, 'Open original') : null);
     const fresh = getPost(post.id)?.items.find((i) => i.id === item.id) || item;
     const on = isLiked(item.id);
     heart.setAttribute('aria-pressed', String(on));
@@ -62,7 +63,7 @@ export function createViewer({ likes, previewUrl, isLiked, getPost }) {
 
   function goTo(i, smooth = true) {
     index = Math.max(0, Math.min(post.items.length - 1, i));
-    track.scrollTo({ left: index * track.clientWidth, behavior: smooth ? 'smooth' : 'instant' });
+    track.scrollTo({ left: index * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
     updateChrome();
   }
 

@@ -50,3 +50,15 @@ test('Drive name uses Manila time, guest name and original file name', () => {
   assert.equal(buildDriveName(new Date('2027-02-26T07:30:12Z'), 'Tita Marites', 'IMG_1234.HEIC'),
     '20270226-153012_Tita-Marites_IMG_1234.HEIC');
 });
+
+test('the admin page rehearsal switch (Firestore settings/rehearsal) also opens Drive uploads, until it ends', () => {
+  const { rehearsalUntilFromDoc } = ctx;
+  const doc = { name: 'projects/x/databases/(default)/documents/settings/rehearsal', fields: { until: { timestampValue: '2027-02-11T12:00:00Z' } } };
+  const until = rehearsalUntilFromDoc(doc);
+  assert.equal(until.toISOString(), '2027-02-11T12:00:00.000Z');
+  const c = { ...cfg, REHEARSAL_UNTIL: until };
+  assert.equal(checkStart(ok, new Date('2027-02-10T12:00:00+08:00'), c).ok, true);
+  assert.equal(checkStart(ok, new Date('2027-02-12T12:00:00+08:00'), c).error, 'closed');
+  assert.equal(rehearsalUntilFromDoc({ error: { code: 404 } }), null); // never switched on
+  assert.equal(rehearsalUntilFromDoc(null), null);
+});

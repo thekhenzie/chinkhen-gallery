@@ -1,5 +1,6 @@
 // Gallery upload relay. Deploy as a Web app: Execute as "Me", access "Anyone".
-// Script properties: FOLDER_ID (required), ADMIN_OVERRIDE_UNTIL (optional ISO date, for rehearsals).
+// Script properties: FOLDER_ID (required), ADMIN_OVERRIDE_UNTIL (optional ISO date; normally leave it
+// unset and use the rehearsal switch on the admin page, which this script reads from Firestore).
 // Pure helpers (checkStart, buildDriveName) live in lib.gs.
 
 function getConfig_() {
@@ -12,7 +13,23 @@ function getConfig_() {
     OPENS: new Date('2027-02-26T00:00:00+08:00'),
     CLOSES: new Date('2027-03-26T23:59:59+08:00'),
     ADMIN_OVERRIDE_UNTIL: override ? new Date(override) : null,
+    REHEARSAL_UNTIL: getRehearsalUntil_(),
   };
+}
+
+// Reads the rehearsal switch the admin page sets. Cached for a minute; if Firestore can't be
+// reached, uploads stay limited to the real window.
+function getRehearsalUntil_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('rehearsal');
+  if (hit !== null) return hit ? new Date(hit) : null;
+  var until = null;
+  try {
+    var res = UrlFetchApp.fetch('https://firestore.googleapis.com/v1/projects/chinkhen-gallery/databases/(default)/documents/settings/rehearsal', { muteHttpExceptions: true });
+    until = rehearsalUntilFromDoc(JSON.parse(res.getContentText()));
+  } catch (e) { until = null; }
+  cache.put('rehearsal', until ? until.toISOString() : '', 60);
+  return until;
 }
 
 function json_(obj) {

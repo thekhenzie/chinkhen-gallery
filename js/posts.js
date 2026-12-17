@@ -1,6 +1,8 @@
 // Posts and items in Firestore. Built as a factory so tests can pass the Node SDK and the
 // page can pass the CDN SDK: createPostsApi({ db, fs, getUid }), where fs is the
 // firebase/firestore module.
+import { LIMITS } from './config.js';
+import { fitText } from './validate.js';
 const IN_LIMIT = 30; // Firestore 'in' filter limit
 
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
@@ -19,7 +21,7 @@ export function createPostsApi({ db, fs, getUid }) {
     const photoCount = items.filter((i) => i.kind === 'photo').length;
     const b = writeBatch(db);
     b.set(doc(postsCol, postId), {
-      guestName: guestName || '', caption: caption || '', authorUid: uid,
+      guestName: fitText(guestName, LIMITS.maxName), caption: fitText(caption, LIMITS.maxCaption), authorUid: uid,
       itemCount: items.length, photoCount, videoCount: items.length - photoCount,
       hidden: false, createdAt: serverTimestamp(),
     });
