@@ -138,3 +138,9 @@ test('a guest cannot like on behalf of another phone', async () => {
   b.update(doc(db, 'items', 'p-l4-i'), { likeCount: increment(1) });
   await assertFails(b.commit());
 });
+
+test('a phone can check whether it liked an item (own like doc, even if missing) but not others\'', async () => {
+  await assertSucceeds(getDoc(doc(guest(env), 'likes', 'nope_guest1')));
+  await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'likes', 'x_guest2'), { itemId: 'x', uid: 'guest2', createdAt: new Date() }); });
+  await assertFails(getDoc(doc(guest(env), 'likes', 'x_guest2')));
+});

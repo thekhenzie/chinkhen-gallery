@@ -72,7 +72,9 @@ service cloud.firestore {
 
     // One like per phone per item: the doc id is "<itemId>_<uid>".
     match /likes/{likeId} {
-      allow get, list: if signedIn() && resource.data.uid == request.auth.uid;
+      // get works on a missing doc too (so a phone can check "did I like this?"), but only its own id.
+      allow get: if signedIn() && likeId.matches('.*_' + request.auth.uid) && (resource == null || resource.data.uid == request.auth.uid);
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['itemId', 'uid', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
