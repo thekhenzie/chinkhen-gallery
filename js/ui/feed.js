@@ -1,7 +1,7 @@
 // The album pages: one block per guest post, updated live, loaded 20 posts at a time.
 import { mosaicLayout } from '../mosaic.js';
 import { displayName, timeAgo, fullTime } from '../format.js';
-import { h, $, heartIcon } from './dom.js';
+import { h, $, heartIcon, floatHearts } from './dom.js';
 
 export function createFeed({ posts, likes, previewUrl, openViewer, onChange, isMine = () => false }) {
   const root = $('#feed');
@@ -13,6 +13,7 @@ export function createFeed({ posts, likes, previewUrl, openViewer, onChange, isM
   let unLikes = () => {};
   let likeIds = '';
   let pill = null;
+  let popNext = null; // post whose heart was just liked
 
   const tileSrc = (item, span) => previewUrl(item.kind === 'video' ? item.posterPath : (span === 'half' ? item.thumbPath || item.displayPath : item.displayPath || item.thumbPath));
 
@@ -30,10 +31,16 @@ export function createFeed({ posts, likes, previewUrl, openViewer, onChange, isM
     const total = post.items.reduce((s, i) => s + (i.likeCount || 0), 0);
     const cover = post.items[0];
     const pressed = post.items.some((i) => liked.has(i.id));
-    const btn = h('button', { class: 'heart', type: 'button', 'aria-pressed': String(pressed), 'aria-label': pressed ? 'Unlike' : 'Like',
+    const btn = h('button', { class: `heart${popNext === post.id ? ' pop' : ''}`, type: 'button', 'aria-pressed': String(pressed), 'aria-label': pressed ? 'Unlike' : 'Like',
       onclick: async () => {
         // In the feed, the heart likes the post's first photo (each photo can be liked in the viewer).
         const target = post.items.find((i) => liked.has(i.id)) || cover;
+        if (!liked.has(target.id)) { // liking: pop the heart and let a few float up
+          btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+          btn.setAttribute('aria-pressed', 'true');
+          popNext = post.id; setTimeout(() => { popNext = null; }, 1000); // the redrawn heart pops too
+          floatHearts(btn.querySelector('svg'));
+        }
         try { await likes.toggleLike(target.id); } catch { /* rules or offline: count stays */ }
       } }, heartIcon(), total ? String(total) : '');
     return btn;

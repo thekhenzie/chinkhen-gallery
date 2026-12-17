@@ -126,6 +126,21 @@ button { cursor: pointer; }
 .heart[aria-pressed="true"] { color: var(--gold-deep); }
 .heart[aria-pressed="true"] svg { fill: var(--gold); stroke: var(--gold-deep); }
 .heart:active svg { transform: scale(.85); }
+.heart { position: relative; }
+.heart.pop svg { animation: pop .45s var(--ease); }
+@keyframes pop { 0% { transform: scale(.7); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.heart-layer { position: fixed; z-index: 70; pointer-events: none; }
+.float-heart {
+  position: absolute; left: calc(50% - 7px); top: 0; width: 14px; height: 14px; pointer-events: none;
+  fill: var(--gold); stroke: none; animation: float-up .9s ease-out forwards;
+}
+@keyframes float-up {
+  0% { opacity: 0; transform: translate(0, 0) scale(.6); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), -46px) scale(1.1) rotate(var(--rot)); }
+}
+/* Long album: the browser skips drawing posts that are far off screen. */
+.post { content-visibility: auto; contain-intrinsic-size: auto 560px; }
 
 .feed-end, .feed-empty { padding: 36px var(--pad); text-align: center; color: var(--ink-soft); font-style: italic; }
 .feed-empty strong { display: block; font-style: normal; font-weight: 600; color: var(--velvet-deep); font-size: var(--t-lead); margin-bottom: 4px; }
@@ -222,6 +237,10 @@ button { cursor: pointer; }
 }
 .polaroid .ph { width: 100%; aspect-ratio: 1; background: var(--pina) center / cover; }
 .polaroid.landing { animation: drop .7s var(--ease) both; }
+.polaroid.toss { animation: toss .65s var(--ease) forwards; z-index: 2; }
+@keyframes toss { to { transform: translate(30%, -75%) rotate(26deg); opacity: 0; } }
+.polaroid.tuck { animation: tuck .6s var(--ease) both; }
+@keyframes tuck { from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--r)) translate(var(--x), var(--y)) scale(.88); } }
 @keyframes drop { from { transform: translate(-50%, -140%) rotate(calc(var(--r) * -2)); opacity: 0; } }
 .overlay h2 { margin: 0; font-weight: 500; font-style: italic; font-size: var(--t-title); color: var(--ivory); }
 .overlay .detail { margin: 6px 0 0; color: rgba(248, 246, 241, .8); }
@@ -234,20 +253,18 @@ button { cursor: pointer; }
 .failed-list button { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--gold-light); background: none; color: var(--ivory); }
 .overlay .btn-foil { margin-top: 18px; max-width: 320px; }
 
-.thanks-mark { width: 74px; height: 74px; margin-bottom: 18px; }
-.thanks-mark path { stroke: var(--gold-light); stroke-width: 2; fill: none; stroke-dasharray: 60; stroke-dashoffset: 60; animation: ink 1s .2s var(--ease) forwards; }
-@keyframes ink { to { stroke-dashoffset: 0; } }
 
 /* ---------- Viewer ---------- */
 .viewer {
   position: fixed; inset: 0; z-index: 50; width: 100%; max-width: none; height: 100%; max-height: none;
-  margin: 0; padding: 0; border: 0; background: rgba(12, 18, 26, .97); color: var(--ivory);
+  margin: 0; padding: 0; border: 0; background: transparent; color: var(--ivory);
 }
-.viewer::backdrop { background: rgba(12, 18, 26, .97); }
+/* See-through: the album stays visible behind the photo, softly blurred. */
+.viewer::backdrop { background: rgba(28, 42, 58, .55); -webkit-backdrop-filter: blur(18px) saturate(1.1); backdrop-filter: blur(18px) saturate(1.1); }
 .viewer-track { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .viewer-track::-webkit-scrollbar { display: none; }
 .slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; display: grid; place-items: center; padding: 64px 0 150px; position: relative; }
-.slide img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.slide img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); user-select: none; -webkit-user-drag: none; }
 .slide iframe { width: 100%; max-width: 900px; aspect-ratio: 16 / 9; height: auto; max-height: 100%; border: 0; background: #000; }
 .slide .poster-btn { position: relative; border: 0; padding: 0; background: none; max-height: 100%; }
 .slide .poster-btn .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 72px; height: 72px; }
@@ -258,11 +275,11 @@ button { cursor: pointer; }
 .viewer-bottom {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
   padding: 14px var(--pad) calc(16px + var(--safe-bottom));
-  background: linear-gradient(to top, rgba(12, 18, 26, .95) 60%, transparent);
+  background: linear-gradient(to top, rgba(20, 30, 44, .7) 40%, transparent);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .45);
   display: flex; align-items: center; gap: 12px;
 }
 .viewer-bottom .credit { flex: 1; min-width: 0; color: var(--champagne); }
-.viewer-bottom .credit a { color: var(--gold-light); }
 .viewer .heart { color: var(--ivory); }
 .viewer .heart[aria-pressed="true"] { color: var(--gold-light); }
 .nav-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; }
@@ -272,6 +289,25 @@ button { cursor: pointer; }
 .burst path { fill: var(--gold-light); }
 @keyframes burst { 0% { transform: scale(.3); opacity: 0; } 30% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 
+.thanks-toast {
+  position: fixed; left: 50%; bottom: calc(18px + var(--safe-bottom)); z-index: 60;
+  width: min(92vw, 420px); display: flex; align-items: center; gap: 14px;
+  padding: 14px 18px 14px 14px; border-radius: 18px; border: 0; text-align: left;
+  background: #fffdf8; color: var(--ink); font: inherit;
+  box-shadow: 0 14px 40px rgba(20, 30, 44, .28), 0 0 0 1px rgba(184, 146, 74, .25);
+  transform: translateX(-50%); animation: toast-in .5s var(--ease) both;
+}
+.thanks-toast.out { animation: toast-out .35s ease-in forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 30px); } }
+@keyframes toast-out { to { opacity: 0; transform: translate(-50%, 30px); } }
+.thanks-toast .badge {
+  position: relative; flex: none; display: grid; place-items: center; width: 50px; height: 50px;
+  border-radius: 50%; background: var(--velvet-deep);
+}
+.thanks-toast .badge > svg { width: 24px; height: 24px; fill: #fff; animation: pop .6s .2s var(--ease) both; }
+.thanks-toast .tt-text { display: block; flex: 1; min-width: 0; text-align: left; }
+.thanks-toast .tt-title { display: block; font-size: 1.3rem; font-weight: 600; line-height: 1.2; color: var(--ink); }
+.thanks-toast .tt-msg { display: block; margin-top: 2px; color: var(--ink-soft); line-height: 1.35; }
 .toast {
   position: fixed; left: 50%; bottom: calc(96px + var(--safe-bottom)); transform: translateX(-50%); z-index: 60;
   max-width: min(92vw, 420px); padding: 12px 16px; border-radius: 12px;
@@ -280,5 +316,4 @@ button { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .thanks-mark path { stroke-dashoffset: 0; }
 }

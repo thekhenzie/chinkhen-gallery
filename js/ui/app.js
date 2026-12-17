@@ -8,7 +8,7 @@ import { createShareSheet } from './share-sheet.js';
 import { createUploadScreen } from './upload-screen.js';
 import { createFeed } from './feed.js';
 import { createViewer } from './viewer.js';
-import { $, describeFiles, toast } from './dom.js';
+import { $, describeFiles, toast, thanksToast } from './dom.js';
 import { createMyPosts } from '../mine.js';
 
 const shareBtn = $('#share-btn'); // in the cover
@@ -76,7 +76,16 @@ async function startUpload({ files, guestName, caption, videoInfo, thumbs }) {
   const ctl = uploader.start({ files, guestName, caption });
   const res = await screen.show(ctl, { files, thumbs });
   uploading = false;
-  if (res.posted) { mine.remember({ id: res.postId, photos: res.photos, videos: res.videos }); showMine(); sheet.reset(); lastCountAt = 0; refreshCounts(); } // count again once the server has the post
+  if (res.posted) {
+    mine.remember({ id: res.postId, photos: res.photos, videos: res.videos });
+    showMine();
+    sheet.reset();
+    lastCountAt = 0; refreshCounts(); // count again once the server has the post
+    // Back on the album, with their new post at the top and a thank-you card.
+    $('.upload-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const n = res.photos + res.videos;
+    thanksToast('Thank you for sharing!', `Your ${describeFiles(res.photos, res.videos)} ${n === 1 ? 'is' : 'are'} in the album for everyone to enjoy.`);
+  }
   else toast('Nothing was posted. Your photos are still selected, so you can try again.');
 }
 
@@ -88,6 +97,7 @@ function showMine() {
   const note = $('#mine-note');
   note.hidden = !(t.photos + t.videos);
   note.textContent = `You've shared ${describeFiles(t.photos, t.videos)}. Thank you!`;
+  $('.upload-card strong').textContent = t.photos + t.videos ? 'Add more photos' : 'Upload your photos';
 }
 showMine();
 

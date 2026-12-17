@@ -1,7 +1,9 @@
-// The upload screen (polaroids + progress + retry/skip) and the thank-you screen.
-import { h, $, describeFiles } from './dom.js';
+// The upload screen: a stack of polaroids of the guest's own photos that keeps shuffling,
+// progress, and retry/skip for files that fail.
+import { h, $ } from './dom.js';
 
-const FAN = [{ r: -8, x: '-26px', y: '4px' }, { r: 6, x: '24px', y: '-2px' }, { r: -1, x: '0px', y: '0px' }];
+const FAN = [{ r: -1, x: '0px', y: '0px' }, { r: 6, x: '24px', y: '-2px' }, { r: -8, x: '-26px', y: '4px' }];
+const SHUFFLE_MS = 1600;
 
 export function createUploadScreen() {
   const overlay = $('#uploading');
@@ -12,7 +14,6 @@ export function createUploadScreen() {
   const keepOpen = $('#keep-open');
   const failedList = $('#failed-list');
   const partialBtn = $('#post-partial');
-  const thanks = $('#thanks');
   let wakeLock = null;
   let busy = false;
   let names = new Map();
@@ -22,15 +23,50 @@ export function createUploadScreen() {
   const holdScreen = async () => { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } };
   document.addEventListener('visibilitychange', () => { if (busy && document.visibilityState === 'visible') holdScreen(); });
 
+  // Three polaroids fanned out. Every 1.6 s the top one is tossed aside and the next photo
+  // slides in underneath, so guests watch their own pictures go by while they upload.
+  let shuffleTimer = null;
+  const polaroid = (src) => h('div', { class: 'polaroid' }, h('div', { class: 'ph', style: src ? { backgroundImage: `url("${src}")` } : {} }));
+  function place() {
+    const cards = [...stack.children].filter((el) => !el.classList.contains('toss'));
+    cards.forEach((el, i) => {
+      const f = FAN[(cards.length - 1 - i) % FAN.length]; // the last child is the top card
+      el.style.setProperty('--r', `${f.r}deg`);
+      el.style.setProperty('--x', f.x);
+      el.style.setProperty('--y', f.y);
+    });
+  }
+  function startShuffle(thumbs) {
+    stopShuffle();
+    const deck = thumbs.length ? thumbs : [null];
+    let next = 0;
+    const count = Math.min(3, deck.length);
+    const first = Array.from({ length: count }, () => polaroid(deck[next++ % deck.length])).reverse();
+    first.forEach((el, i) => { el.classList.add('landing'); el.style.animationDelay = `${(count - 1 - i) * 220}ms`; });
+    stack.replaceChildren(...first);
+    place();
+    if (deck.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    shuffleTimer = setInterval(() => {
+      const top = [...stack.children].filter((el) => !el.classList.contains('toss')).at(-1);
+      if (!top) return;
+      top.classList.remove('landing');
+      top.classList.add('toss');
+      setTimeout(() => top.remove(), 650);
+      const incoming = polaroid(deck[next++ % deck.length]);
+      incoming.classList.add('tuck');
+      stack.prepend(incoming);
+      place();
+    }, SHUFFLE_MS);
+  }
+  function stopShuffle() { clearInterval(shuffleTimer); shuffleTimer = null; }
+
   function show(ctl, { files, thumbs }) {
     busy = true;
     names = new Map();
     overlay.hidden = false;
-    thanks.hidden = true;
     document.body.style.overflow = 'hidden';
     holdScreen();
-    stack.replaceChildren(...thumbs.map((src, i) => h('div', { class: 'polaroid landing', style: { '--r': `${FAN[i].r}deg`, '--x': FAN[i].x, '--y': FAN[i].y, animationDelay: `${i * 220}ms` } },
-      h('div', { class: 'ph', style: src ? { backgroundImage: `url("${src}")` } : {} }))));
+    startShuffle(thumbs);
     partialBtn.onclick = () => ctl.skipFailed();
 
     const state0 = ctl.state();
@@ -68,25 +104,13 @@ export function createUploadScreen() {
 
     return ctl.done.then((res) => {
       busy = false;
+      stopShuffle();
       wakeLock?.release?.(); wakeLock = null;
       overlay.hidden = true;
-      if (res.posted) {
-        const photos = Math.min(photoCount, res.posted);
-        $('#thanks-detail').textContent = `Your ${describeFiles(photos, res.posted - photos)} ${res.posted === 1 ? 'is' : 'are'} in the album for everyone to enjoy.`;
-        thanks.hidden = false;
-        $('#thanks-btn').focus();
-      } else {
-        document.body.style.overflow = '';
-      }
+      document.body.style.overflow = '';
       return res;
     });
   }
-
-  $('#thanks-btn').addEventListener('click', () => {
-    thanks.hidden = true;
-    document.body.style.overflow = '';
-    $('.pages').scrollIntoView({ behavior: 'smooth' });
-  });
 
   return { show };
 }

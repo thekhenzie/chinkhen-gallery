@@ -98,7 +98,7 @@ export function createShareSheet({ onSubmit }) {
     localStorage.setItem(NAME_KEY, nameEl.value.trim());
     const files = picked.map((p) => p.file);
     const videoInfo = new Map(picked.filter((p) => p.video).map((p) => [p.file, p.video]));
-    const thumbs = picked.slice(0, 3).map((p) => p.video?.posterUrl || (p.file.type.startsWith('image/') ? p.url : null));
+    const thumbs = picked.map((p) => p.video?.posterUrl || (p.file.type.startsWith('image/') ? p.url : null));
     dialog.close();
     onSubmit({ files, guestName: nameEl.value.trim(), caption: captionEl.value.trim(), videoInfo, thumbs });
   });

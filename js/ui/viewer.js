@@ -50,10 +50,7 @@ export function createViewer({ likes, previewUrl, isLiked, getPost, isMine = () 
     const when = post.createdAt?.toDate?.();
     credit.replaceChildren(`Shared by ${who === 'A guest' ? 'a guest' : who}${isMine(post) ? ' (You)' : ''}`,
       when ? h('span', { title: fullTime(when) }, ` · ${timeAgo(when)}`) : null,
-      n > 1 ? ` · ${index + 1} of ${n}` : '',
-      item.driveFileId ? h('br') : null,
-      // Built from the Drive id, never from a stored URL.
-      item.driveFileId ? h('a', { href: `https://drive.google.com/file/d/${encodeURIComponent(item.driveFileId)}/view`, target: '_blank', rel: 'noopener' }, 'Open original') : null);
+      n > 1 ? ` · ${index + 1} of ${n}` : '');
     const fresh = getPost(post.id)?.items.find((i) => i.id === item.id) || item;
     const on = isLiked(item.id);
     heart.setAttribute('aria-pressed', String(on));

@@ -36,3 +36,36 @@ export function describeFiles(photos, videos) {
   if (videos) parts.push(plural(videos, 'video'));
   return parts.join(' and ');
 }
+
+const REDUCED = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Little gold hearts that drift up out of `el` (a like, a thank-you). */
+export function floatHearts(el, n = 3) {
+  if (REDUCED()) return;
+  // Drawn in a layer above the page, so they finish even if `el` is redrawn meanwhile.
+  const r = el.getBoundingClientRect();
+  const layer = h('div', { class: 'heart-layer', 'aria-hidden': 'true', style: { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` } });
+  document.body.append(layer);
+  setTimeout(() => layer.remove(), 1500);
+  for (let i = 0; i < n; i++) {
+    const s = heartIcon();
+    s.classList.add('float-heart');
+    s.style.setProperty('--dx', `${(i - (n - 1) / 2) * 16 + (Math.random() * 8 - 4)}px`);
+    s.style.setProperty('--rot', `${Math.random() * 40 - 20}deg`);
+    s.style.animationDelay = `${i * 90}ms`;
+    layer.append(s);
+  }
+}
+
+/** The thank-you card after a share: slides up, tap or wait 6 s to dismiss. */
+export function thanksToast(title, msg) {
+  document.querySelector('.thanks-toast')?.remove();
+  const badge = h('span', { class: 'badge', 'aria-hidden': 'true' }, heartIcon());
+  const el = h('button', { class: 'thanks-toast', type: 'button', role: 'status', 'aria-label': `${title} ${msg} Tap to close.` },
+    badge, h('span', { class: 'tt-text' }, h('span', { class: 'tt-title' }, title), h('span', { class: 'tt-msg' }, msg)));
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 380); };
+  el.addEventListener('click', close);
+  document.body.append(el);
+  setTimeout(() => floatHearts(badge, 3), 350);
+  setTimeout(close, 6000);
+}
