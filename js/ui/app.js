@@ -9,11 +9,12 @@ import { createUploadScreen } from './upload-screen.js';
 import { createFeed } from './feed.js';
 import { createViewer } from './viewer.js';
 import { $, describeFiles, toast } from './dom.js';
+import { createMyPosts } from '../mine.js';
 
 const shareBtn = $('#share-btn'); // in the cover
 const shareBar = $('#share-bar'); // floating copy once the cover's button is off screen
 let coverBtnVisible = true;
-new IntersectionObserver((e) => { coverBtnVisible = e[0].isIntersecting; refreshWindow(); }).observe($('.cover-share'));
+new IntersectionObserver((e) => { coverBtnVisible = e[0].isIntersecting; refreshWindow(); }).observe($('.upload-area'));
 const shareNote = $('#share-note');
 const countEl = $('#count');
 
@@ -46,8 +47,8 @@ function refreshCounts() {
     try {
       const { photos, videos } = await posts.getCounts();
       countEl.textContent = photos + videos
-        ? `${describeFiles(photos, videos)} shared so far`
-        : (refreshWindow() === 'before' ? 'Our album opens on the wedding day.' : 'Be the first to add a photo to the album.');
+        ? `${describeFiles(photos, videos)} collected`
+        : (refreshWindow() === 'before' ? 'Album opens on the wedding day' : 'Be the first to share a photo');
     } catch { /* offline: keep the last text */ }
   };
   clearTimeout(countTimer);
@@ -75,20 +76,31 @@ async function startUpload({ files, guestName, caption, videoInfo, thumbs }) {
   const ctl = uploader.start({ files, guestName, caption });
   const res = await screen.show(ctl, { files, thumbs });
   uploading = false;
-  if (res.posted) { sheet.reset(); lastCountAt = 0; refreshCounts(); } // count again once the server has the post
+  if (res.posted) { mine.remember({ id: res.postId, photos: res.photos, videos: res.videos }); showMine(); sheet.reset(); lastCountAt = 0; refreshCounts(); } // count again once the server has the post
   else toast('Nothing was posted. Your photos are still selected, so you can try again.');
 }
 
+// Posts this phone shared: "(You)" beside the name, and a thank-you line under the upload card.
+const mine = createMyPosts();
+const isMine = (post) => mine.isMine(post, auth.currentUser?.uid);
+function showMine() {
+  const t = mine.totals();
+  const note = $('#mine-note');
+  note.hidden = !(t.photos + t.videos);
+  note.textContent = `You've shared ${describeFiles(t.photos, t.videos)}. Thank you!`;
+}
+showMine();
+
 const feed = createFeed({
-  posts, likes, previewUrl,
+  posts, likes, previewUrl, isMine,
   openViewer: (post, i) => viewer.open(post, i),
   onChange: () => { refreshCounts(); viewer?.refresh(); },
 });
-const viewer = createViewer({ likes, previewUrl, isLiked: (id) => feed.isLiked(id), getPost: (id) => feed.getPost(id) });
+const viewer = createViewer({ likes, previewUrl, isMine, isLiked: (id) => feed.isLiked(id), getPost: (id) => feed.getPost(id) });
 
 for (const b of document.querySelectorAll('[data-share]')) b.addEventListener('click', () => {
   if (refreshWindow() !== 'open') return;
-  sheet.open();
+  sheet.pick();
 });
 
 watchAuth((u) => { user = u; refreshWindow(); });

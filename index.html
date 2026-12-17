@@ -17,23 +17,26 @@
 </head>
 <body>
   <main class="album">
-    <header class="cover">
-      <img class="cover-monogram" src="assets/kt-monogram.svg" alt="" width="64" height="45" />
-      <h1 class="cover-names">Khen &amp; Tine</h1>
-      <p class="cover-date">February 26, 2027</p>
-      <div class="cover-share">
-        <button class="btn-foil" id="share-btn" data-share type="button" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-          Share your photos
-        </button>
-        <p class="share-note" id="share-note" hidden></p>
+    <header class="hero">
+      <img class="hero-photo" src="assets/hero.jpg" alt="Khen and Tine on a pier by the sea" width="1290" height="1840" fetchpriority="high" />
+      <div class="hero-text">
+        <img class="hero-monogram" src="assets/kt-monogram.svg" alt="" width="52" height="37" />
+        <h1 class="hero-names">Khen &amp; Tine</h1>
+        <p class="hero-date"><span aria-hidden="true">02 | 26 | 2027</span><span class="visually-hidden">February 26, 2027</span></p>
+        <p class="hero-count" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span id="count"></span></p>
       </div>
-      <p class="cover-count" id="count" aria-live="polite"></p>
-      <figure class="print">
-        <img src="assets/hero.jpg" alt="Khen and Tine on a pier by the sea" width="800" height="1000" fetchpriority="high" />
-        <span class="corner tl"></span><span class="corner tr"></span><span class="corner br"></span><span class="corner bl"></span>
-      </figure>
     </header>
+
+    <section class="upload-area" aria-label="Share your photos">
+      <button class="upload-card" id="share-btn" data-share type="button" hidden>
+        <span class="upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+        <strong>Upload your photos</strong>
+        <span>Tap to choose photos and videos</span>
+        <span>Up to 20 at a time<br />No app or sign-in needed</span>
+      </button>
+      <p class="share-note" id="share-note" hidden></p>
+      <p class="mine-note" id="mine-note" hidden></p>
+    </section>
 
     <section class="pages" aria-label="Photos from our guests">
       <div id="feed"></div>

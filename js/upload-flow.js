@@ -96,7 +96,7 @@ export function createPostUploader(deps) {
           phase = 'posted';
           emit();
           const skipped = queue.snapshot().items.filter((i) => i.status === 'skipped').length;
-          resolveDone({ postId, posted: items.length, skipped });
+          resolveDone({ postId, posted: items.length, skipped, photos: items.filter((i) => i.kind === 'photo').length, videos: items.filter((i) => i.kind === 'video').length });
           return;
         } catch (err) {
           if (attempt === POST_ATTEMPTS) { phase = 'error'; posting = false; emit(); return; } // guest can retryPost()

@@ -1,10 +1,10 @@
 // Full-screen viewer: swipe through a post, double-tap to like, play videos from Drive.
-import { displayName } from '../format.js';
+import { displayName, timeAgo, fullTime } from '../format.js';
 import { h, $, heartIcon } from './dom.js';
 
 const PROCESSING_MS = 10 * 60 * 1000;
 
-export function createViewer({ likes, previewUrl, isLiked, getPost }) {
+export function createViewer({ likes, previewUrl, isLiked, getPost, isMine = () => false }) {
   const dialog = $('#viewer');
   const track = $('#viewer-track');
   const credit = $('#viewer-credit');
@@ -47,7 +47,10 @@ export function createViewer({ likes, previewUrl, isLiked, getPost }) {
     const item = post.items[index];
     const n = post.items.length;
     const who = displayName(post.guestName);
-    credit.replaceChildren(`Shared by ${who === 'A guest' ? 'a guest' : who}${n > 1 ? ` · ${index + 1} of ${n}` : ''}`,
+    const when = post.createdAt?.toDate?.();
+    credit.replaceChildren(`Shared by ${who === 'A guest' ? 'a guest' : who}${isMine(post) ? ' (You)' : ''}`,
+      when ? h('span', { title: fullTime(when) }, ` · ${timeAgo(when)}`) : null,
+      n > 1 ? ` · ${index + 1} of ${n}` : '',
       item.driveFileId ? h('br') : null,
       // Built from the Drive id, never from a stored URL.
       item.driveFileId ? h('a', { href: `https://drive.google.com/file/d/${encodeURIComponent(item.driveFileId)}/view`, target: '_blank', rel: 'noopener' }, 'Open original') : null);

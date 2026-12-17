@@ -27,79 +27,53 @@ button { cursor: pointer; }
   padding-bottom: calc(110px + var(--safe-bottom));
 }
 
-/* ---------- Cover ---------- */
-.cover {
-  position: relative;
-  background: var(--velvet-bg);
-  color: var(--ivory);
-  padding: 44px var(--pad) 40px;
-  text-align: center;
-  isolation: isolate;
+/* ---------- Hero: the couple's photo, full width, names over it ---------- */
+.hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  height: clamp(440px, 64svh, 700px);
+  background: var(--velvet-deep); color: #fff; text-align: center;
 }
-.cover::before { /* cloth grain */
+.hero-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+.hero::after { /* darken the lower part so the names read on any photo */
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: var(--noise); opacity: .55; mix-blend-mode: soft-light;
+  background: linear-gradient(to bottom, rgba(20, 30, 44, 0) 38%, rgba(20, 30, 44, .35) 60%, rgba(20, 30, 44, .82) 100%);
 }
-.cover::after { /* stitched border, like a bound album */
-  content: ""; position: absolute; inset: 10px; z-index: -1;
-  border: 1px dashed rgba(227, 203, 143, .35); border-radius: 4px;
-  pointer-events: none;
+.hero-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 var(--pad) 24px; }
+.hero-monogram { width: 44px; height: auto; margin: 0 auto 4px; filter: brightness(0) invert(1); opacity: .9; }
+.hero-names {
+  margin: 0; font-family: var(--names); font-weight: 400;
+  font-size: clamp(3.1rem, 15vw, 4.6rem); line-height: 1.05;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .35);
 }
-.cover-monogram {
-  width: 64px; height: auto; margin: 0 auto 22px;
-  filter: brightness(0) invert(84%) sepia(28%) saturate(560%) hue-rotate(352deg) brightness(95%);
-  opacity: .95;
+.hero-date { margin: 10px 0 0; font-size: 1.15rem; font-weight: 600; letter-spacing: .32em; text-indent: .32em; }
+.hero-count {
+  margin: 10px auto 0; max-width: 30ch; text-wrap: balance;
+  font-size: .95rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .92);
 }
+.hero-count svg { display: inline-block; width: 15px; height: 15px; margin-right: 7px; vertical-align: -2px; }
+.hero-count:has(#count:empty) { visibility: hidden; }
 
-/* The tipped-in print with four gold photo corners. */
-.print {
-  position: relative;
-  width: min(76%, 300px);
-  margin: 0 auto;
-  padding: 10px;
-  background: var(--ivory);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .4) inset, 0 18px 40px rgba(16, 26, 38, .45), 0 2px 6px rgba(16, 26, 38, .3);
-  transform: rotate(-1.2deg);
+/* ---------- Upload card ---------- */
+.upload-area { padding: 22px var(--pad) 6px; text-align: center; }
+.upload-card {
+  width: 100%; display: grid; justify-items: center; gap: 2px;
+  padding: 26px 18px 24px; border-radius: 18px;
+  border: 2px dashed var(--line); background: #fffdf8; color: var(--ink-soft);
+  font: inherit; font-size: var(--t-body); line-height: 1.4; cursor: pointer;
+  transition: border-color .15s, background-color .15s, transform .15s;
 }
-.print img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: var(--pina); }
-.corner {
-  position: absolute; width: 34px; height: 34px;
-  background: var(--foil);
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .3));
+.upload-card:hover { border-color: var(--gold); }
+.upload-card:active { transform: scale(.99); background: #fffaf0; border-color: var(--gold); }
+.upload-card:focus-visible { outline: 2px solid var(--velvet-deep); outline-offset: 3px; }
+.upload-icon {
+  display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 12px;
+  border-radius: 50%; background: var(--velvet-deep); color: #fff;
 }
-.corner.tl { top: -6px; left: -6px; }
-.corner.tr { top: -6px; right: -6px; transform: rotate(90deg); }
-.corner.br { bottom: -6px; right: -6px; transform: rotate(180deg); }
-.corner.bl { bottom: -6px; left: -6px; transform: rotate(270deg); }
-
-.cover-names {
-  margin: 0;
-  font-family: var(--names);
-  font-weight: 400;
-  font-size: var(--t-names);
-  line-height: 1.05;
-  background: var(--foil);
-  -webkit-background-clip: text; background-clip: text;
-  color: transparent;
-}
-.cover-date {
-  margin: 6px 0 0;
-  font-style: italic;
-  font-size: var(--t-lead);
-  color: var(--champagne);
-}
-.cover-share { margin: 24px auto 0; max-width: 320px; }
-.cover-share .share-note { color: var(--champagne); }
-.cover .print { margin-top: 30px; }
-.cover-count {
-  margin: 14px auto 0;
-  max-width: 34ch;
-  text-wrap: balance;
-  font-size: var(--t-body);
-  color: rgba(248, 246, 241, .82);
-  min-height: 1.55em;
-}
+.upload-icon svg { width: 26px; height: 26px; }
+.upload-card > span:not(.upload-icon) { text-wrap: balance; }
+.upload-card strong { font-size: 1.45rem; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.upload-area .share-note { padding: 18px 0 4px; font-size: var(--t-lead); }
+.mine-note { margin: 12px 0 0; color: var(--gold-deep); font-style: italic; font-size: var(--t-body); }
 
 /* ---------- Pages (feed) ---------- */
 .pages { padding: 8px 0 0; }
@@ -119,6 +93,7 @@ button { cursor: pointer; }
 .post-head { padding: 0 var(--pad) 12px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .post-name { font-weight: 600; font-size: var(--t-lead); color: var(--velvet-deep); }
 .post-time { font-size: var(--t-small); color: var(--ink-soft); }
+.post-name .you { font-weight: 400; color: var(--gold-deep); }
 .post-caption { margin: 0; padding: 0 var(--pad) 14px; font-style: italic; font-size: var(--t-lead); line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
 
 .mosaic { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }

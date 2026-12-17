@@ -1,9 +1,9 @@
 // The album pages: one block per guest post, updated live, loaded 20 posts at a time.
 import { mosaicLayout } from '../mosaic.js';
-import { displayName, timeAgo } from '../format.js';
+import { displayName, timeAgo, fullTime } from '../format.js';
 import { h, $, heartIcon } from './dom.js';
 
-export function createFeed({ posts, likes, previewUrl, openViewer, onChange }) {
+export function createFeed({ posts, likes, previewUrl, openViewer, onChange, isMine = () => false }) {
   const root = $('#feed');
   const end = $('#feed-end');
   const nodes = new Map(); // postId -> { el, sig }
@@ -39,18 +39,29 @@ export function createFeed({ posts, likes, previewUrl, openViewer, onChange }) {
     return btn;
   }
 
+  // "5 mins ago" with the exact time for anyone who long-presses or hovers.
+  function timeEl(date) {
+    return date
+      ? h('time', { class: 'post-time', datetime: date.toISOString(), title: fullTime(date) }, timeAgo(date))
+      : h('time', { class: 'post-time' }, 'Just now'); // still saving on the server
+  }
+  // Keep "Just now" / "5 mins ago" true while the page stays open.
+  setInterval(() => {
+    for (const t of root.querySelectorAll('time[datetime]')) t.textContent = timeAgo(new Date(t.getAttribute('datetime')));
+  }, 60_000);
+
   function render(post) {
     const { tiles, extra } = mosaicLayout(post.items.length);
     return h('article', { class: 'post', 'data-id': post.id },
       h('div', { class: 'post-head' },
-        h('span', { class: 'post-name' }, displayName(post.guestName)),
-        h('time', { class: 'post-time', datetime: post.createdAt?.toDate?.().toISOString() }, post.createdAt?.toDate ? timeAgo(post.createdAt.toDate()) : 'just now')),
+        h('span', { class: 'post-name' }, displayName(post.guestName), isMine(post) ? h('span', { class: 'you' }, ' (You)') : null),
+        timeEl(post.createdAt?.toDate?.())),
       post.caption ? h('p', { class: 'post-caption' }, post.caption) : null,
       h('div', { class: 'mosaic' }, tiles.map((t, i) => tile(post, post.items[t.index], t.index, t.span, i === tiles.length - 1 ? extra : 0))),
       h('div', { class: 'post-foot' }, heartFor(post)));
   }
 
-  const signature = (p) => JSON.stringify([p.caption, p.guestName, p.items.map((i) => [i.id, i.likeCount, i.thumbPath, liked.has(i.id)])]);
+  const signature = (p) => JSON.stringify([isMine(p), !!p.createdAt, p.caption, p.guestName, p.items.map((i) => [i.id, i.likeCount, i.thumbPath, liked.has(i.id)])]);
 
   function anchor() {
     // Keep the reader's place when new posts arrive above (Safari has no scroll anchoring).

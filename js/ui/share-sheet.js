@@ -108,6 +108,8 @@ export function createShareSheet({ onSubmit }) {
 
   return {
     open() { render(); dialog.showModal(); },
+    /** From the upload card: show the sheet and open the phone's photo picker in the same tap. */
+    pick() { render(); if (!dialog.open) dialog.showModal(); input.click(); },
     reset() {
       picked.forEach((p) => { if (p.url) URL.revokeObjectURL(p.url); });
       picked = []; captionEl.value = ''; updateCounter(); render();

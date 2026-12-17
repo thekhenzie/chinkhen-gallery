@@ -80,10 +80,13 @@ test('display name: blank shows "A guest", whitespace collapsed, max 40', () => 
 
 test('time ago', () => {
   const now = d('2027-02-26T12:00:00+08:00');
-  assert.equal(timeAgo(d('2027-02-26T11:59:40+08:00'), now), 'just now');
-  assert.equal(timeAgo(d('2027-02-26T11:55:00+08:00'), now), '5m ago');
-  assert.equal(timeAgo(d('2027-02-26T10:00:00+08:00'), now), '2h ago');
-  assert.equal(timeAgo(d('2027-02-23T12:00:00+08:00'), now), '3d ago');
+  assert.equal(timeAgo(d('2027-02-26T11:59:40+08:00'), now), 'Just now');
+  assert.equal(timeAgo(d('2027-02-26T11:59:00+08:00'), now), '1 min ago');
+  assert.equal(timeAgo(d('2027-02-26T11:55:00+08:00'), now), '5 mins ago');
+  assert.equal(timeAgo(d('2027-02-26T11:00:00+08:00'), now), '1 hr ago');
+  assert.equal(timeAgo(d('2027-02-26T10:00:00+08:00'), now), '2 hrs ago');
+  assert.equal(timeAgo(d('2027-02-25T11:00:00+08:00'), now), 'Yesterday');
+  assert.equal(timeAgo(d('2027-02-23T12:00:00+08:00'), now), '3 days ago');
   assert.equal(timeAgo(d('2027-02-26T12:00:00+08:00'), d('2027-03-20T12:00:00+08:00')), 'Feb 26');
 });
 
@@ -147,4 +150,28 @@ test('album status switch: three modes map to the settings doc and back', () => 
   assert.equal(siteSettingsFor('open').until.getTime(), d('2027-03-26T23:59:59+08:00').getTime());
   assert.equal(siteMode({ until: d('2026-12-18T12:00:00+08:00'), hidden: false }, now), 'open'); // an old 24h rehearsal
   assert.equal(siteMode(null, now), 'auto');
+});
+
+import { fullTime } from '../js/format.js';
+test('fullTime gives the Manila date and time of an upload', () => {
+  assert.equal(fullTime(d('2027-02-26T07:40:00Z')), 'Feb 26, 2027, 3:40 PM');
+});
+
+import { createMyPosts } from '../js/mine.js';
+test('this phone remembers its own posts: "(You)" and a running total', () => {
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  const mine = createMyPosts(storage);
+  assert.deepEqual(mine.totals(), { posts: 0, photos: 0, videos: 0 });
+  mine.remember({ id: 'P1', photos: 3, videos: 1 });
+  mine.remember({ id: 'P1', photos: 3, videos: 1 }); // same post twice counts once
+  mine.remember({ id: 'P2', photos: 2, videos: 0 });
+  const again = createMyPosts(storage); // a later visit
+  assert.deepEqual(again.totals(), { posts: 2, photos: 5, videos: 1 });
+  assert.equal(again.isMine({ id: 'P2', authorUid: 'someone' }, 'me'), true);
+  assert.equal(again.isMine({ id: 'P9', authorUid: 'me' }, 'me'), true); // same phone, posted before this was remembered
+  assert.equal(again.isMine({ id: 'P9', authorUid: 'other' }, 'me'), false);
+  const broken = createMyPosts({ getItem: () => '{not json', setItem: () => { throw new Error('private mode'); } });
+  assert.deepEqual(broken.totals(), { posts: 0, photos: 0, videos: 0 });
+  broken.remember({ id: 'X', photos: 1, videos: 0 }); // must not throw
 });

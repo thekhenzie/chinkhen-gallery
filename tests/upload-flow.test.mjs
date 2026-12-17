@@ -35,7 +35,7 @@ test('uploads previews and originals, then creates exactly one post with ordered
   const { deps, calls } = fakes();
   const ctl = createPostUploader(deps).start({ files: [photo('a.jpg'), video('b.mov')], guestName: 'Jerome', caption: 'Hi' });
   const res = await ctl.done;
-  assert.deepEqual(res, { postId: 'POST1', posted: 2, skipped: 0 });
+  assert.deepEqual(res, { postId: 'POST1', posted: 2, skipped: 0, photos: 1, videos: 1 });
   assert.equal(calls.posts.length, 1);
   const p = calls.posts[0];
   assert.equal(p.postId, 'POST1');
