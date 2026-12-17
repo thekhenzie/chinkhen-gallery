@@ -101,3 +101,18 @@ test('progress reports original bytes sent out of total', async () => {
   const s = ctl.state();
   assert.deepEqual([s.sentBytes, s.totalBytes, s.phase], [400, 400, 'posted']);
 });
+
+test('if saving the post keeps failing, the guest can try again without re-uploading', async () => {
+  const { deps, calls } = fakes();
+  let down = true;
+  const real = deps.createPost;
+  deps.createPost = async (p) => { if (down) throw new Error('offline'); return real(p); };
+  const ctl = createPostUploader(deps).start({ files: [photo('a.jpg')], guestName: '', caption: '' });
+  await waitFor(ctl, (s) => s.phase === 'error');
+  const uploads = calls.originals.length;
+  down = false;
+  ctl.retryPost();
+  assert.equal((await ctl.done).posted, 1);
+  assert.equal(calls.originals.length, uploads, 'no re-upload');
+  assert.equal(calls.posts.length, 1);
+});

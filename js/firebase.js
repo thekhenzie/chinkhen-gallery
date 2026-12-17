@@ -2,19 +2,31 @@
 // posts/likes APIs, and sign-in. Guests are signed in anonymously and invisibly.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import * as fs from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import { getStorage, ref, uploadBytes } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js';
+import { getStorage, ref, uploadBytes, connectStorageEmulator } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js';
 import {
-  getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
+  getAuth, connectAuthEmulator, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
   signInWithPopup, signInWithRedirect, getRedirectResult, signOut as fbSignOut,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { FIREBASE_CONFIG, ADMIN_EMAILS } from './config.js';
 import { createPostsApi } from './posts.js';
 import { createLikesApi } from './likes.js';
 
-export const app = initializeApp(FIREBASE_CONFIG);
-export const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache() });
+// Local test mode: http://localhost:8080/?emulator talks to the Firebase emulators
+// (npm run dev), never to the real project.
+export const DEV = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('emulator');
+const CONFIG = DEV
+  ? { ...FIREBASE_CONFIG, apiKey: 'demo-key', projectId: 'demo-chinkhen-gallery', storageBucket: 'demo-chinkhen-gallery' }
+  : FIREBASE_CONFIG;
+
+export const app = initializeApp(CONFIG);
+export const db = fs.initializeFirestore(app, DEV ? {} : { localCache: fs.persistentLocalCache() });
 export const storage = getStorage(app);
 export const auth = getAuth(app);
+if (DEV) {
+  fs.connectFirestoreEmulator(db, '127.0.0.1', 8081);
+  connectStorageEmulator(storage, '127.0.0.1', 9199);
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+}
 
 const getUid = () => {
   if (!auth.currentUser) throw new Error('Not signed in yet');
@@ -57,5 +69,11 @@ export async function uploadPreview(blob, path) {
 /** Public URL for a preview path (no token needed: storage rules allow public read). */
 export function previewUrl(path) {
   if (!path) return null;
-  return `https://firebasestorage.googleapis.com/v0/b/${FIREBASE_CONFIG.storageBucket}/o/${encodeURIComponent(path)}?alt=media`;
+  const host = DEV ? 'http://127.0.0.1:9199' : 'https://firebasestorage.googleapis.com';
+  return `${host}/v0/b/${CONFIG.storageBucket}/o/${encodeURIComponent(path)}?alt=media`;
+}
+
+/** Live value of the admin's dress-rehearsal switch (Date or null). */
+export function watchRehearsal(cb) {
+  return fs.onSnapshot(fs.doc(db, 'settings', 'rehearsal'), (snap) => cb(snap.exists() ? snap.data().until.toDate() : null), () => cb(null));
 }

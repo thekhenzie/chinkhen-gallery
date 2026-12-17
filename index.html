@@ -2,27 +2,109 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Khen &amp; Tine · Guest Photos</title>
-  <style>
-    @font-face { font-family: 'Great Vibes'; src: url('assets/fonts/Great-Vibes.woff2') format('woff2'); font-display: swap; }
-    html, body { margin: 0; height: 100%; }
-    body {
-      display: grid; place-items: center; text-align: center;
-      background: radial-gradient(ellipse 80% 60% at 28% 18%, rgba(140,166,192,.55), transparent 60%),
-                  linear-gradient(160deg, #56728e 0%, #4a6580 45%, #34495f 100%);
-      color: #f8f6f1; font-family: 'Cormorant Garamond', Georgia, serif;
-    }
-    img { width: 120px; filter: brightness(0) invert(1); opacity: .9; }
-    h1 { font-family: 'Great Vibes', cursive; font-weight: 400; font-size: 3.2rem; margin: .4em 0 0; }
-    p { letter-spacing: .3em; text-transform: uppercase; font-size: .85rem; color: #e3cb8f; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2f4359" />
+  <title>Khen &amp; Tine · Our wedding album</title>
+  <meta name="description" content="Share your photos and videos from Khen and Tine's wedding, and see everyone else's." />
+  <meta property="og:title" content="Khen &amp; Tine · Our wedding album" />
+  <meta property="og:description" content="Share your photos and videos from our wedding day." />
+  <meta property="og:image" content="https://gallery.chinkhen.site/assets/hero.jpg" />
+  <link rel="icon" href="assets/kt-monogram.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/Cormorant-Garamond-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/Great-Vibes.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/gallery.css" />
 </head>
 <body>
-  <main>
-    <img src="assets/kt-monogram.svg" alt="K and T monogram" />
-    <h1>Khen &amp; Tine</h1>
-    <p>Guest gallery · coming soon</p>
+  <main class="album">
+    <header class="cover">
+      <img class="cover-monogram" src="assets/kt-monogram.svg" alt="" width="64" height="45" />
+      <figure class="print" style="margin: 0 auto">
+        <img src="assets/hero.jpg" alt="Khen and Tine on a pier by the sea" width="800" height="1000" fetchpriority="high" />
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner br"></span><span class="corner bl"></span>
+      </figure>
+      <h1 class="cover-names">Khen &amp; Tine</h1>
+      <p class="cover-date">February 26, 2027</p>
+      <p class="cover-count" id="count" aria-live="polite"></p>
+    </header>
+
+    <section class="pages" aria-label="Photos from our guests">
+      <div id="feed"></div>
+      <div class="sentinel" id="sentinel"></div>
+      <p class="feed-end" id="feed-end" hidden>That's every photo so far.</p>
+    </section>
   </main>
+
+  <div class="share-bar" id="share-bar">
+    <button class="btn-foil" id="share-btn" type="button" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      Share your photos
+    </button>
+    <p class="share-note" id="share-note" hidden></p>
+  </div>
+
+  <!-- Share sheet -->
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+    <form class="sheet-inner" id="share-form" method="dialog" novalidate>
+      <div class="grabber" aria-hidden="true"></div>
+      <h2 id="sheet-title">Share your photos</h2>
+      <p class="sub">Photos and videos up to 3 minutes. They're saved at full quality for Khen and Tine.</p>
+      <label class="picker" id="picker">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+        <span id="picker-label">Choose photos and videos</span>
+        <input id="files" type="file" accept="image/*,video/*" multiple />
+      </label>
+      <ul class="picked" id="picked" aria-label="Chosen files"></ul>
+      <div style="height:18px"></div>
+      <label class="field">
+        <span>Your name (optional)</span>
+        <input id="guest-name" name="name" autocomplete="name" maxlength="40" enterkeyhint="next" />
+      </label>
+      <label class="field">
+        <span>Say something about your photos (optional) <em class="counter" id="caption-count"></em></span>
+        <textarea id="caption" name="caption" maxlength="280" rows="2"></textarea>
+      </label>
+      <p class="msg" id="share-msg" role="alert"></p>
+      <div class="sheet-actions">
+        <button class="btn-foil" id="post-btn" type="button" disabled>Share</button>
+        <button class="btn-text" id="sheet-close" type="button">Not now</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Upload screen -->
+  <section class="overlay" id="uploading" hidden aria-live="polite">
+    <div class="stack" id="stack" aria-hidden="true"></div>
+    <h2 id="up-title">Wrapping your photos with love…</h2>
+    <p class="detail" id="up-detail"></p>
+    <div class="bar" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" id="up-bar"><i></i></div>
+    <p class="keep-open" id="keep-open">Please keep this page open</p>
+    <ul class="failed-list" id="failed-list"></ul>
+    <button class="btn-foil" id="post-partial" type="button" hidden>Post what's uploaded</button>
+  </section>
+
+  <!-- Thank you -->
+  <section class="overlay" id="thanks" hidden>
+    <svg class="thanks-mark" viewBox="0 0 74 74" aria-hidden="true"><path pathLength="60" d="M37 62 C14 46 8 34 12 24 C16 14 30 12 37 24 C44 12 58 14 62 24 C66 34 60 46 37 62Z" /></svg>
+    <h2>Thank you for sharing!</h2>
+    <p class="detail" id="thanks-detail"></p>
+    <button class="btn-foil" id="thanks-btn" type="button">See the album</button>
+  </section>
+
+  <!-- Viewer -->
+  <dialog class="viewer" id="viewer" aria-label="Photo viewer">
+    <div class="viewer-top"><button class="icon-btn" id="viewer-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <button class="icon-btn nav-btn prev" id="viewer-prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="icon-btn nav-btn next" id="viewer-next" type="button" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="viewer-track" id="viewer-track"></div>
+    <div class="viewer-bottom">
+      <p class="credit" id="viewer-credit"></p>
+      <button class="heart" id="viewer-heart" type="button" aria-pressed="false" aria-label="Like"></button>
+    </div>
+  </dialog>
+
+  <template id="heart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5.5 15.8 3 12.6 3 9.3 3 6.6 5.1 4.6 7.6 4.6c1.7 0 3.2.9 4.4 2.5 1.2-1.6 2.7-2.5 4.4-2.5C18.9 4.6 21 6.6 21 9.3c0 3.3-2.5 6.5-9 11.2z"/></svg></template>
+
+  <script type="module" src="js/ui/app.js"></script>
 </body>
 </html>

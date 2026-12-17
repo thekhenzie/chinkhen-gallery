@@ -16,9 +16,8 @@ export function createPostUploader(deps) {
     const queue = createUploadQueue(entries.map((e) => ({ id: e.id, size: e.file.size })), { concurrency, maxAttempts: 3 });
     const listeners = new Set();
     let phase = 'uploading', posting = false, cancelled = false;
-    let resolveDone, rejectDone;
-    const done = new Promise((res, rej) => { resolveDone = res; rejectDone = rej; });
-    done.catch(() => {}); // callers may only watch state
+    let resolveDone;
+    const done = new Promise((res) => { resolveDone = res; });
 
     const state = () => ({ ...queue.snapshot(), phase, postId });
     const emit = () => { const s = state(); listeners.forEach((l) => l(s)); };
@@ -99,7 +98,7 @@ export function createPostUploader(deps) {
           resolveDone({ postId, posted: items.length, skipped });
           return;
         } catch (err) {
-          if (attempt === POST_ATTEMPTS) { phase = 'error'; posting = false; emit(); rejectDone(err); return; }
+          if (attempt === POST_ATTEMPTS) { phase = 'error'; posting = false; emit(); return; } // guest can retryPost()
           await sleep(1500 * attempt);
         }
       }
@@ -113,6 +112,7 @@ export function createPostUploader(deps) {
       retry(id) { queue.retry(id); phase = 'uploading'; emit(); pump(); },
       skip(id) { queue.skip(id); emit(); pump(); },
       skipFailed() { queue.snapshot().items.filter((i) => i.status === 'failed').forEach((i) => queue.skip(i.id)); emit(); pump(); },
+      retryPost() { if (phase === 'error') post(); },
       cancel() { cancelled = true; },
     };
   }
