@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#2f4359" />
+  <title>Album admin · Khen &amp; Tine</title>
+  <link rel="icon" href="assets/kt-monogram.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/gallery.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <main class="album admin">
+    <header class="admin-head">
+      <img src="assets/kt-monogram.svg" alt="" width="40" height="28" />
+      <div>
+        <h1>Album admin</h1>
+        <p id="who" class="who"></p>
+      </div>
+      <button class="btn-text" id="sign-out" type="button" hidden>Sign out</button>
+    </header>
+
+    <section id="signed-out" class="panel center">
+      <p>Sign in with the Google account that manages the album.</p>
+      <button class="btn-foil" id="sign-in" type="button">Sign in with Google</button>
+      <p class="msg" id="auth-msg" role="alert"></p>
+    </section>
+
+    <div id="admin-ui" hidden>
+      <section class="panel totals" aria-label="Totals">
+        <div><strong id="t-posts">–</strong><span>posts</span></div>
+        <div><strong id="t-photos">–</strong><span>photos</span></div>
+        <div><strong id="t-videos">–</strong><span>videos</span></div>
+        <div><strong id="t-hidden">–</strong><span>hidden</span></div>
+      </section>
+
+      <section class="panel">
+        <h2>Download everything</h2>
+        <p>Every original is in your Google Drive folder at full quality. In Drive, right-click the folder and choose Download (Drive zips it), or keep it synced to your laptop with Google Drive for desktop.</p>
+        <div class="row">
+          <a class="btn-plain" id="drive-link" target="_blank" rel="noopener">Open the Drive folder</a>
+          <a class="btn-plain" href="print.html">Print QR cards</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Dress rehearsal</h2>
+        <p id="rehearsal-text">Guests can upload from February 26 to March 26, 2027. Turn this on to let guests test uploading before then.</p>
+        <div class="row">
+          <button class="btn-plain" id="rehearsal-on" type="button">Open uploads for 24 hours</button>
+          <button class="btn-plain" id="rehearsal-off" type="button" hidden>Close early uploads</button>
+        </div>
+      </section>
+
+      <section aria-label="All posts">
+        <h2 class="list-title">Posts, newest first</h2>
+        <p class="list-hint">Hidden posts and photos disappear from guests' phones right away. The originals stay in Drive.</p>
+        <div id="admin-feed"></div>
+        <div class="sentinel" id="sentinel"></div>
+      </section>
+    </div>
+
+    <section id="not-admin" class="panel center" hidden>
+      <p>This page is for Khen only. You're signed in as <span id="not-admin-email"></span>.</p>
+      <button class="btn-plain" id="switch-account" type="button">Use a different account</button>
+    </section>
+  </main>
+  <script type="module" src="js/ui/admin.js"></script>
+</body>
+</html>

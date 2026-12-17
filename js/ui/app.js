@@ -65,7 +65,7 @@ async function startUpload({ files, guestName, caption, videoInfo, thumbs }) {
   await ensureGuestUser();
   const ctl = uploader.start({ files, guestName, caption });
   const res = await screen.show(ctl, { files, thumbs });
-  if (res.posted) sheet.reset();
+  if (res.posted) { sheet.reset(); lastCountAt = 0; refreshCounts(); } // count again once the server has the post
   else toast('Nothing was posted. Your photos are still selected, so you can try again.');
 }
 

@@ -5,7 +5,7 @@ import * as fs from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestor
 import { getStorage, ref, uploadBytes, connectStorageEmulator } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js';
 import {
   getAuth, connectAuthEmulator, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
-  signInWithPopup, signInWithRedirect, getRedirectResult, signOut as fbSignOut,
+  signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, signOut as fbSignOut,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { FIREBASE_CONFIG, ADMIN_EMAILS } from './config.js';
 import { createPostsApi } from './posts.js';
@@ -50,6 +50,10 @@ export function isAdminUser(user) {
 
 /** Google sign-in for the admin page: popup on desktop, redirect on phones. */
 export async function signInAdmin() {
+  if (DEV) { // the auth emulator accepts a fake Google token
+    const cred = GoogleAuthProvider.credential(JSON.stringify({ sub: 'dev-admin', email: ADMIN_EMAILS[0], email_verified: true }));
+    return (await signInWithCredential(auth, cred)).user;
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   const mobile = matchMedia('(pointer: coarse)').matches;
@@ -76,4 +80,9 @@ export function previewUrl(path) {
 /** Live value of the admin's dress-rehearsal switch (Date or null). */
 export function watchRehearsal(cb) {
   return fs.onSnapshot(fs.doc(db, 'settings', 'rehearsal'), (snap) => cb(snap.exists() ? snap.data().until.toDate() : null), () => cb(null));
+}
+
+/** Admin: open guest uploads early until `until` (a Date), or close the rehearsal (null). */
+export function setRehearsal(until) {
+  return fs.setDoc(fs.doc(db, 'settings', 'rehearsal'), { until: fs.Timestamp.fromDate(until || new Date(0)) });
 }

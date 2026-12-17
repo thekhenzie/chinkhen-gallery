@@ -101,3 +101,39 @@ test('feed pages: loadMore extends past the first page', async () => {
   });
   assert.ok(total > 2);
 });
+
+test('admin feed: a guest is refused, the admin sees hidden posts marked hidden', async () => {
+  const g = postsFor(guest(env, 'g9'), 'g9');
+  const postId = g.newPostId();
+  await g.createPost({ postId, guestName: 'Hide me', caption: '', items: items(1) });
+  const adminApi = postsFor(admin(env), 'admin1');
+  await adminApi.setHidden('post', postId, true);
+
+  const refused = await new Promise((resolve) => {
+    const f = g.watchFeed(() => {}, { admin: true, onError: (err) => { f.unsubscribe(); resolve(err); } });
+  });
+  assert.match(String(refused?.code || refused), /permission-denied/);
+
+  const seen = await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), 8000);
+    const f = adminApi.watchFeed((ps) => {
+      const p = ps.find((x) => x.id === postId);
+      if (p && p.items.length) { clearTimeout(t); f.unsubscribe(); resolve(p); }
+    }, { admin: true });
+  });
+  assert.equal(seen.hidden, true);
+  assert.equal(seen.items[0].hidden, true);
+});
+
+test('admin counts include how many items are hidden', async () => {
+  const a = postsFor(admin(env), 'admin1');
+  const before = await a.getCounts({ admin: true });
+  const g = postsFor(guest(env, 'g10'), 'g10');
+  const postId = g.newPostId();
+  const its = items(2);
+  await g.createPost({ postId, guestName: '', caption: '', items: its });
+  await a.setHidden('item', its[0].itemId, true);
+  const after = await a.getCounts({ admin: true });
+  assert.equal(after.hidden - before.hidden, 1);
+  assert.equal(after.photos - before.photos, 1);
+});

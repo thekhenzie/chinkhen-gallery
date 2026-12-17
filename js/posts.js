@@ -40,7 +40,7 @@ export function createPostsApi({ db, fs, getUid }) {
 
   /** Live feed. onChange(posts) where each post has .items (visible, ordered).
    *  { admin: true } includes hidden posts and items (admin page only). */
-  function watchFeed(onChange, { pageSize = 20, admin = false } = {}) {
+  function watchFeed(onChange, { pageSize = 20, admin = false, onError = (e) => console.error(e) } = {}) {
     let size = pageSize, posts = [], itemsByPost = new Map(), lastFull = false;
     let unPosts = () => {}, unItems = [];
     let stopped = false;
@@ -61,7 +61,7 @@ export function createPostsApi({ db, fs, getUid }) {
           for (const id of ids10) itemsByPost.set(id, []);
           snap.forEach((d) => { const it = toObj(d); itemsByPost.get(it.postId)?.push(it); });
           emit();
-        }));
+        }, onError));
       }
     };
 
@@ -75,7 +75,7 @@ export function createPostsApi({ db, fs, getUid }) {
         const same = ids.length === itemsByPost.size && ids.every((id) => itemsByPost.has(id));
         if (!same) watchItems(ids);
         emit();
-      });
+      }, onError);
     };
     subscribe();
 
@@ -86,10 +86,15 @@ export function createPostsApi({ db, fs, getUid }) {
     };
   }
 
-  async function getCounts() {
-    const count = async (kind) => (await getCountFromServer(query(itemsCol, where('hidden', '==', false), where('kind', '==', kind)))).data().count;
-    const [photos, videos] = await Promise.all([count('photo'), count('video')]);
-    return { photos, videos };
+  /** Visible photos and videos. With { admin: true } also how many items are hidden. */
+  async function getCounts({ admin = false } = {}) {
+    const n = async (...filters) => (await getCountFromServer(query(itemsCol, ...filters))).data().count;
+    const [photos, videos, hidden] = await Promise.all([
+      n(where('hidden', '==', false), where('kind', '==', 'photo')),
+      n(where('hidden', '==', false), where('kind', '==', 'video')),
+      admin ? n(where('hidden', '==', true)) : 0,
+    ]);
+    return { photos, videos, hidden };
   }
 
   // Admin only. Hiding a post also hides its items so they drop out of counts too.
