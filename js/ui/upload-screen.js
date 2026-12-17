@@ -49,7 +49,7 @@ export function createUploadScreen() {
     shuffleTimer = setInterval(() => {
       const top = [...stack.children].filter((el) => !el.classList.contains('toss')).at(-1);
       if (!top) return;
-      top.classList.remove('landing');
+      top.classList.remove('landing', 'tuck'); // a card that slid in must lose that animation, or it never flies off
       top.classList.add('toss');
       setTimeout(() => top.remove(), 650);
       const incoming = polaroid(deck[next++ % deck.length]);
