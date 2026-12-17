@@ -74,7 +74,7 @@ button { cursor: pointer; }
 .corner.bl { bottom: -6px; left: -6px; transform: rotate(270deg); }
 
 .cover-names {
-  margin: 30px 0 0;
+  margin: 0;
   font-family: var(--names);
   font-weight: 400;
   font-size: var(--t-names);
@@ -89,8 +89,11 @@ button { cursor: pointer; }
   font-size: var(--t-lead);
   color: var(--champagne);
 }
+.cover-share { margin: 24px auto 0; max-width: 320px; }
+.cover-share .share-note { color: var(--champagne); }
+.cover .print { margin-top: 30px; }
 .cover-count {
-  margin: 18px auto 0;
+  margin: 14px auto 0;
   max-width: 34ch;
   text-wrap: balance;
   font-size: var(--t-body);

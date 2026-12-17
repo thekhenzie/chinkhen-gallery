@@ -19,13 +19,20 @@
   <main class="album">
     <header class="cover">
       <img class="cover-monogram" src="assets/kt-monogram.svg" alt="" width="64" height="45" />
-      <figure class="print" style="margin: 0 auto">
+      <h1 class="cover-names">Khen &amp; Tine</h1>
+      <p class="cover-date">February 26, 2027</p>
+      <div class="cover-share">
+        <button class="btn-foil" id="share-btn" data-share type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Share your photos
+        </button>
+        <p class="share-note" id="share-note" hidden></p>
+      </div>
+      <p class="cover-count" id="count" aria-live="polite"></p>
+      <figure class="print">
         <img src="assets/hero.jpg" alt="Khen and Tine on a pier by the sea" width="800" height="1000" fetchpriority="high" />
         <span class="corner tl"></span><span class="corner tr"></span><span class="corner br"></span><span class="corner bl"></span>
       </figure>
-      <h1 class="cover-names">Khen &amp; Tine</h1>
-      <p class="cover-date">February 26, 2027</p>
-      <p class="cover-count" id="count" aria-live="polite"></p>
     </header>
 
     <section class="pages" aria-label="Photos from our guests">
@@ -35,12 +42,12 @@
     </section>
   </main>
 
-  <div class="share-bar" id="share-bar">
-    <button class="btn-foil" id="share-btn" type="button" hidden>
+  <!-- Floating copy of the share button, shown once the cover's button has scrolled away -->
+  <div class="share-bar" id="share-bar" hidden>
+    <button class="btn-foil" data-share type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
       Share your photos
     </button>
-    <p class="share-note" id="share-note" hidden></p>
   </div>
 
   <!-- Share sheet -->

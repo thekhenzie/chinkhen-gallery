@@ -10,7 +10,10 @@ import { createFeed } from './feed.js';
 import { createViewer } from './viewer.js';
 import { $, describeFiles, toast } from './dom.js';
 
-const shareBtn = $('#share-btn');
+const shareBtn = $('#share-btn'); // in the cover
+const shareBar = $('#share-bar'); // floating copy once the cover's button is off screen
+let coverBtnVisible = true;
+new IntersectionObserver((e) => { coverBtnVisible = e[0].isIntersecting; refreshWindow(); }).observe($('.cover-share'));
 const shareNote = $('#share-note');
 const countEl = $('#count');
 
@@ -24,6 +27,7 @@ const uploadOriginal = DEV ? (await import('../dev-upload.js')).fakeUploadOrigin
 function refreshWindow() {
   const state = isUploadOpen(new Date(), { isAdmin: isAdminUser(user), rehearsalUntil: site.until, hidden: site.hidden });
   shareBtn.hidden = state !== 'open';
+  shareBar.hidden = state !== 'open' || coverBtnVisible;
   shareNote.hidden = state === 'open' || state === 'hidden';
   $('#feed').hidden = state === 'hidden';
   if (state === 'hidden') countEl.textContent = 'This album is private for now.';
@@ -82,7 +86,7 @@ const feed = createFeed({
 });
 const viewer = createViewer({ likes, previewUrl, isLiked: (id) => feed.isLiked(id), getPost: (id) => feed.getPost(id) });
 
-shareBtn.addEventListener('click', () => {
+for (const b of document.querySelectorAll('[data-share]')) b.addEventListener('click', () => {
   if (refreshWindow() !== 'open') return;
   sheet.open();
 });
