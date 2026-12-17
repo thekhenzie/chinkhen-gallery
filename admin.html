@@ -29,6 +29,25 @@
     </section>
 
     <div id="admin-ui" hidden>
+      <section class="panel">
+        <h2 id="status-title">Album status</h2>
+        <p class="status-now" id="status-now" aria-live="polite"></p>
+        <div class="choices" role="radiogroup" aria-labelledby="status-title">
+          <label class="choice">
+            <input type="radio" name="mode" value="open" />
+            <span><strong>Open now</strong>Guests can see the album and share photos until March 26, 2027.</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="mode" value="auto" />
+            <span><strong>Wedding dates</strong>Sharing opens February 26 and closes after March 26, 2027. Before that, guests see the cover and any posts already shared.</span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="mode" value="hidden" />
+            <span><strong>Hidden</strong>Guests see only the cover. Nothing can be viewed or shared. You can still see everything here.</span>
+          </label>
+        </div>
+      </section>
+
       <section class="panel totals" aria-label="Totals">
         <div><strong id="t-posts">–</strong><span>posts</span></div>
         <div><strong id="t-photos">–</strong><span>photos</span></div>
@@ -45,14 +64,6 @@
         </div>
       </section>
 
-      <section class="panel">
-        <h2>Dress rehearsal</h2>
-        <p id="rehearsal-text">Guests can upload from February 26 to March 26, 2027. Turn this on to let guests test uploading before then.</p>
-        <div class="row">
-          <button class="btn-plain" id="rehearsal-on" type="button">Open uploads for 24 hours</button>
-          <button class="btn-plain" id="rehearsal-off" type="button" hidden>Close early uploads</button>
-        </div>
-      </section>
 
       <section aria-label="All posts">
         <h2 class="list-title">Posts, newest first</h2>

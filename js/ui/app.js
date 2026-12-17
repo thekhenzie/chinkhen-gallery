@@ -1,5 +1,5 @@
 // Guest page entry: sign in quietly, show the cover and feed, run shares.
-import { posts, likes, ensureGuestUser, isAdminUser, watchAuth, uploadPreview, previewUrl, watchRehearsal, auth, DEV } from '../firebase.js';
+import { posts, likes, ensureGuestUser, isAdminUser, watchAuth, uploadPreview, previewUrl, watchSite, auth, DEV } from '../firebase.js';
 import { isUploadOpen } from '../window.js';
 import { makeImagePreviews, makeVideoPoster } from '../previews.js';
 import { uploadOriginal as driveUpload } from '../original-upload.js';
@@ -14,16 +14,19 @@ const shareBtn = $('#share-btn');
 const shareNote = $('#share-note');
 const countEl = $('#count');
 
-let rehearsalUntil = null;
+let site = { until: null, hidden: false };
 let user = null;
+let uploading = false;
 
 // Local test mode stands in for Drive so screens can be tried without real uploads.
 const uploadOriginal = DEV ? (await import('../dev-upload.js')).fakeUploadOriginal : driveUpload;
 
 function refreshWindow() {
-  const state = isUploadOpen(new Date(), { isAdmin: isAdminUser(user), rehearsalUntil });
+  const state = isUploadOpen(new Date(), { isAdmin: isAdminUser(user), rehearsalUntil: site.until, hidden: site.hidden });
   shareBtn.hidden = state !== 'open';
-  shareNote.hidden = state === 'open';
+  shareNote.hidden = state === 'open' || state === 'hidden';
+  $('#feed').hidden = state === 'hidden';
+  if (state === 'hidden') countEl.textContent = 'This album is private for now.';
   shareNote.textContent = state === 'before'
     ? 'You can share photos here on the wedding day.'
     : 'Thank you for sharing your memories with us.';
@@ -35,6 +38,7 @@ let lastCountAt = 0;
 function refreshCounts() {
   const run = async () => {
     lastCountAt = Date.now();
+    if (refreshWindow() === 'hidden') return;
     try {
       const { photos, videos } = await posts.getCounts();
       countEl.textContent = photos + videos
@@ -62,9 +66,11 @@ let currentVideoInfo = new Map();
 
 async function startUpload({ files, guestName, caption, videoInfo, thumbs }) {
   currentVideoInfo = videoInfo;
+  uploading = true;
   await ensureGuestUser();
   const ctl = uploader.start({ files, guestName, caption });
   const res = await screen.show(ctl, { files, thumbs });
+  uploading = false;
   if (res.posted) { sheet.reset(); lastCountAt = 0; refreshCounts(); } // count again once the server has the post
   else toast('Nothing was posted. Your photos are still selected, so you can try again.');
 }
@@ -82,13 +88,23 @@ shareBtn.addEventListener('click', () => {
 });
 
 watchAuth((u) => { user = u; refreshWindow(); });
-watchRehearsal((until) => { rehearsalUntil = until; refreshWindow(); refreshCounts(); });
+// Album status from the admin page. If it flips between hidden and shown while a guest has the
+// page open, reload so the feed starts or stops cleanly (never in the middle of an upload).
+let siteKnown;
+const siteReady = new Promise((resolve) => { siteKnown = resolve; });
+let firstSite = true;
+watchSite((s) => {
+  const flipped = !firstSite && s.hidden !== site.hidden;
+  site = s; firstSite = false; siteKnown();
+  if (flipped && !uploading && !isAdminUser(user)) { location.reload(); return; }
+  refreshWindow(); refreshCounts();
+});
 setInterval(refreshWindow, 60_000);
 
 try {
   await ensureGuestUser();
-  refreshWindow();
-  feed.start();
+  await siteReady;
+  if (refreshWindow() !== 'hidden') feed.start();
   refreshCounts();
 } catch (err) {
   console.error(err);

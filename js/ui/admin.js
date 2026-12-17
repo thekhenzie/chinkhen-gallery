@@ -1,5 +1,6 @@
-// Admin page: Google sign-in (allowlisted), totals, hide/unhide, rehearsal switch, downloads.
-import { posts, watchAuth, signInAdmin, finishAdminRedirect, signOut, isAdminUser, previewUrl, watchRehearsal, setRehearsal } from '../firebase.js';
+// Admin page: Google sign-in (allowlisted), album status, totals, hide/unhide, downloads.
+import { posts, watchAuth, signInAdmin, finishAdminRedirect, signOut, isAdminUser, previewUrl, watchSite, setSiteMode } from '../firebase.js';
+import { siteMode } from '../window.js';
 import { DRIVE_FOLDER_ID } from '../config.js';
 import { displayName, timeAgo } from '../format.js';
 import { h, $, toast } from './dom.js';
@@ -85,13 +86,27 @@ function start() {
   new IntersectionObserver((e) => { if (e[0].isIntersecting && feed?.hasMore()) feed.loadMore(); }, { rootMargin: '600px 0px' }).observe($('#sentinel'));
 }
 
-watchRehearsal((until) => {
-  const on = until && until > new Date();
-  show('#rehearsal-off', on);
-  $('#rehearsal-on').textContent = on ? 'Extend by 24 hours' : 'Open uploads for 24 hours';
-  $('#rehearsal-text').textContent = on
-    ? `Early uploads are open until ${until.toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })}. Anyone with the link can upload until then.`
-    : 'Guests can upload from February 26 to March 26, 2027. Turn this on to let guests test uploading before then.';
+const STATUS_TEXT = {
+  open: 'Right now: open. Guests can see the album and share photos.',
+  auto: 'Right now: following the wedding dates.',
+  hidden: 'Right now: hidden. Guests see only the cover.',
+};
+let currentMode = null;
+watchSite((settings) => {
+  currentMode = siteMode(settings);
+  $('#status-now').textContent = STATUS_TEXT[currentMode];
+  for (const r of document.querySelectorAll('input[name="mode"]')) r.checked = r.value === currentMode;
 });
-$('#rehearsal-on').addEventListener('click', () => setRehearsal(new Date(Date.now() + 24 * 3600e3)).catch((e) => toast(e.message)));
-$('#rehearsal-off').addEventListener('click', () => setRehearsal(null).catch((e) => toast(e.message)));
+for (const r of document.querySelectorAll('input[name="mode"]')) {
+  r.addEventListener('change', async () => {
+    const box = $('.choices');
+    box.classList.add('saving');
+    try {
+      await setSiteMode(r.value);
+      toast({ open: 'The album is open.', auto: 'The album follows the wedding dates.', hidden: 'The album is hidden from guests.' }[r.value]);
+    } catch (e) {
+      toast(`Couldn't change the status: ${e.code || e.message}`);
+      for (const x of document.querySelectorAll('input[name="mode"]')) x.checked = x.value === currentMode;
+    } finally { box.classList.remove('saving'); }
+  });
+}

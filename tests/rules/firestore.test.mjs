@@ -169,3 +169,19 @@ test('an item\'s "Open original" link must be a Google Drive file link (no javas
   await assertFails(createPostBatch(guest(env), 'p-id', 'guest1', {}, { driveFileId: '../../x"><script>' }));
   await assertSucceeds(createPostBatch(guest(env), 'p-okurl'));
 });
+
+test('album hidden: guests can neither see posts nor post, even inside the window; the admin still can', async () => {
+  const e = await makeEnv({ window: 'open' });
+  try {
+    await seed(e, 'p-vis');
+    await e.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'settings', 'rehearsal'), { until: new Date(0), hidden: true }); });
+    await assertFails(getDoc(doc(guest(e), 'posts', 'p-vis')));
+    await assertFails(getDocs(query(collection(guest(e), 'posts'), where('hidden', '==', false))));
+    await assertFails(getDocs(query(collection(guest(e), 'items'), where('hidden', '==', false))));
+    await assertFails(createPostBatch(guest(e), 'p-hid-1'));
+    await assertSucceeds(getDoc(doc(admin(e), 'posts', 'p-vis')));
+    await e.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'settings', 'rehearsal'), { until: new Date(0), hidden: false }); });
+    await assertSucceeds(getDoc(doc(guest(e), 'posts', 'p-vis')));
+    await assertSucceeds(createPostBatch(guest(e), 'p-hid-2'));
+  } finally { await e.cleanup(); }
+});

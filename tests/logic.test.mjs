@@ -131,3 +131,20 @@ test('viewer only uses scroll behaviors every iPhone Safari accepts (older ones 
   const src = readSrc(new URL('../js/ui/viewer.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /behavior:[^}]*'instant'/);
 });
+
+test('album status: hidden beats everything for guests; "open now" opens before the wedding', () => {
+  const now = d('2026-12-17T12:00:00+08:00');
+  assert.equal(isUploadOpen(now, { hidden: true, rehearsalUntil: d('2027-03-26T23:59:59+08:00') }), 'hidden');
+  assert.equal(isUploadOpen(d('2027-02-27T12:00:00+08:00'), { hidden: true }), 'hidden');
+  assert.equal(isUploadOpen(now, { hidden: true, isAdmin: true }), 'open');
+  assert.equal(isUploadOpen(now, { rehearsalUntil: d('2027-03-26T23:59:59+08:00') }), 'open');
+});
+
+import { siteMode, siteSettingsFor } from '../js/window.js';
+test('album status switch: three modes map to the settings doc and back', () => {
+  const now = d('2026-12-17T12:00:00+08:00');
+  for (const mode of ['auto', 'open', 'hidden']) assert.equal(siteMode(siteSettingsFor(mode), now), mode);
+  assert.equal(siteSettingsFor('open').until.getTime(), d('2027-03-26T23:59:59+08:00').getTime());
+  assert.equal(siteMode({ until: d('2026-12-18T12:00:00+08:00'), hidden: false }, now), 'open'); // an old 24h rehearsal
+  assert.equal(siteMode(null, now), 'auto');
+});

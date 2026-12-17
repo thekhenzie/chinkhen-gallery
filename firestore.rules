@@ -22,11 +22,16 @@ service cloud.firestore {
       let r = /databases/$(db)/documents/settings/rehearsal;
       return exists(r) && get(r).data.until > request.time;
     }
-    function canUpload() { return signedIn() && (windowOpen() || isAdmin() || rehearsalOpen()); }
+    // Album status "Hidden" (admin page): guests can't see or add anything.
+    function siteHidden() {
+      let r = /databases/$(db)/documents/settings/rehearsal;
+      return exists(r) && get(r).data.get('hidden', false) == true;
+    }
+    function canUpload() { return signedIn() && (isAdmin() || (!siteHidden() && (windowOpen() || rehearsalOpen()))); }
     function onlyChanged(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
-    function visibleOrAdmin() { return resource.data.hidden == false || isAdmin(); }
+    function visibleOrAdmin() { return isAdmin() || (resource.data.hidden == false && !siteHidden()); }
 
     match /posts/{postId} {
       allow get, list: if visibleOrAdmin();

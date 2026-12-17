@@ -10,6 +10,7 @@ import {
 import { FIREBASE_CONFIG, ADMIN_EMAILS } from './config.js';
 import { createPostsApi } from './posts.js';
 import { createLikesApi } from './likes.js';
+import { siteSettingsFor } from './window.js';
 
 // Local test mode: http://localhost:8080/?emulator talks to the Firebase emulators
 // (npm run dev), never to the real project.
@@ -77,12 +78,16 @@ export function previewUrl(path) {
   return `${host}/v0/b/${CONFIG.storageBucket}/o/${encodeURIComponent(path)}?alt=media`;
 }
 
-/** Live value of the admin's dress-rehearsal switch (Date or null). */
-export function watchRehearsal(cb) {
-  return fs.onSnapshot(fs.doc(db, 'settings', 'rehearsal'), (snap) => cb(snap.exists() ? snap.data().until.toDate() : null), () => cb(null));
+/** Live album status from the admin page: { until: Date|null, hidden: bool }. */
+export function watchSite(cb) {
+  return fs.onSnapshot(fs.doc(db, 'settings', 'rehearsal'), (snap) => {
+    const d = snap.exists() ? snap.data() : {};
+    cb({ until: d.until?.toDate?.() || null, hidden: d.hidden === true });
+  }, () => cb({ until: null, hidden: false }));
 }
 
-/** Admin: open guest uploads early until `until` (a Date), or close the rehearsal (null). */
-export function setRehearsal(until) {
-  return fs.setDoc(fs.doc(db, 'settings', 'rehearsal'), { until: fs.Timestamp.fromDate(until || new Date(0)) });
+/** Admin: set the album status, 'auto' | 'open' | 'hidden'. */
+export function setSiteMode(mode) {
+  const s = siteSettingsFor(mode);
+  return fs.setDoc(fs.doc(db, 'settings', 'rehearsal'), { until: fs.Timestamp.fromDate(s.until), hidden: s.hidden });
 }
