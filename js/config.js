@@ -15,7 +15,7 @@ export const FIREBASE_CONFIG = {
 export const APPS_SCRIPT_URL = 'TODO';
 
 // Drive folder "Khen & Tine – Guest Photos" (for the admin Download all link).
-export const DRIVE_FOLDER_ID = 'TODO';
+export const DRIVE_FOLDER_ID = '11tolsWenSKQjREcLdcSWz8DMkGlNoxb1';
 
 // Only Khen for now. Must match the list in firestore.rules.
 export const ADMIN_EMAILS = ['thekhenzie@gmail.com'];
