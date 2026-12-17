@@ -7,7 +7,7 @@
 
 ## Developing
 
-Tools needed: Node 22+ and Java 21 (for the Firebase emulator).
+Tools needed: Node 22+ and Java 25 (for the Firebase emulator).
 
 If `node --version` shows an old version because of nvm, put `C:\Program Files\nodejs` first on your PATH, or run `nvm use` for a 22+ version.
 

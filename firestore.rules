@@ -1,0 +1,90 @@
+rules_version = '2';
+// Gallery rules. This is the separate chinkhen-gallery project, NOT the invitation's.
+// Guests are signed in anonymously; that lets them create posts and likes, nothing else.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // Keep in sync with ADMIN_EMAILS in js/config.js.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') in ['TODO@gmail.com'];
+    }
+    function signedIn() { return request.auth != null; }
+    // Upload window, Manila time: 2027-02-26 00:00:00 to 2027-03-26 23:59:59 (+08:00).
+    // Keep in sync with UPLOAD_OPENS / UPLOAD_CLOSES in js/config.js (a test checks).
+    function windowOpen() {
+      return request.time >= timestamp.value(1803571200000)
+        && request.time <= timestamp.value(1806076799000);
+    }
+    function canUpload() { return signedIn() && (windowOpen() || isAdmin()); }
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function visibleOrAdmin() { return resource.data.hidden == false || isAdmin(); }
+
+    match /posts/{postId} {
+      allow get, list: if visibleOrAdmin();
+      allow create: if canUpload() && validPost(request.resource.data);
+      allow update: if isAdmin() && onlyChanged(['hidden']) && request.resource.data.hidden is bool;
+      allow delete: if false;
+
+      function validPost(p) {
+        return p.keys().hasOnly(['guestName', 'caption', 'authorUid', 'itemCount', 'photoCount', 'videoCount', 'hidden', 'createdAt'])
+          && p.keys().hasAll(['guestName', 'caption', 'authorUid', 'itemCount', 'photoCount', 'videoCount', 'hidden', 'createdAt'])
+          && p.authorUid == request.auth.uid
+          && p.hidden == false
+          && p.createdAt == request.time
+          && p.guestName is string && p.guestName.size() <= 40
+          && p.caption is string && p.caption.size() <= 280
+          && p.itemCount is int && p.itemCount >= 1 && p.itemCount <= 20
+          && p.photoCount is int && p.videoCount is int
+          && p.photoCount >= 0 && p.videoCount >= 0
+          && p.photoCount + p.videoCount == p.itemCount;
+      }
+    }
+
+    match /items/{itemId} {
+      allow get, list: if visibleOrAdmin();
+      allow create: if canUpload() && validItem(request.resource.data)
+        && getAfter(/databases/$(db)/documents/posts/$(request.resource.data.postId)).data.authorUid == request.auth.uid;
+      allow update: if (isAdmin() && onlyChanged(['hidden']) && request.resource.data.hidden is bool)
+        || (signedIn() && onlyChanged(['likeCount']) && likeChangeMatches());
+      allow delete: if false;
+
+      function validItem(i) {
+        return i.keys().hasOnly(['postId', 'authorUid', 'kind', 'order', 'thumbPath', 'displayPath', 'posterPath', 'driveFileId', 'originalUrl', 'width', 'height', 'durationSec', 'likeCount', 'hidden', 'createdAt'])
+          && i.authorUid == request.auth.uid
+          && i.kind in ['photo', 'video']
+          && i.order is int && i.order >= 0 && i.order < 20
+          && i.postId is string
+          && i.driveFileId is string && i.originalUrl is string
+          && i.likeCount == 0
+          && i.hidden == false
+          && i.createdAt == request.time;
+      }
+      function likeChangeMatches() {
+        let likePath = /databases/$(db)/documents/likes/$(itemId + '_' + request.auth.uid);
+        return (request.resource.data.likeCount == resource.data.likeCount + 1 && !exists(likePath) && existsAfter(likePath))
+          || (request.resource.data.likeCount == resource.data.likeCount - 1 && exists(likePath) && !existsAfter(likePath));
+      }
+    }
+
+    // One like per phone per item: the doc id is "<itemId>_<uid>".
+    match /likes/{likeId} {
+      allow get, list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['itemId', 'uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && likeId == request.resource.data.itemId + '_' + request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(db)/documents/items/$(request.resource.data.itemId)).data.likeCount
+           == get(/databases/$(db)/documents/items/$(request.resource.data.itemId)).data.likeCount + 1;
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(db)/documents/items/$(resource.data.itemId)).data.likeCount
+           == get(/databases/$(db)/documents/items/$(resource.data.itemId)).data.likeCount - 1;
+      allow update: if false;
+    }
+  }
+}

@@ -1,0 +1,21 @@
+rules_version = '2';
+// Previews are small JPEGs shown in the feed. Their URLs only reach guests through
+// Firestore, which never serves hidden items, so a hidden photo's preview is not listed.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /previews/{uid}/{postId}/{file} {
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size < 3 * 1024 * 1024;
+    }
+    // Only used by the Approach A fallback (originals in Firebase instead of Drive).
+    match /originals/{uid}/{postId}/{file} {
+      allow read: if request.auth != null && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') in ['TODO@gmail.com'];
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.size <= 2 * 1024 * 1024 * 1024
+        && request.resource.contentType.matches('(image|video)/.*');
+    }
+  }
+}
